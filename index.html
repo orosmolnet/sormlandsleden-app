@@ -18,8 +18,20 @@
 </head>
 <body>
   <div id="map" role="region" aria-label="Karta över leden"></div>
-  <main>
+  <main id="panel" class="folded">
     <h1 class="visually-hidden">Etappkartan för Sörmlandsleden</h1>
+    <div class="bar">
+      <button id="toggle" type="button" aria-expanded="false" aria-controls="choices">
+        <span id="bar-title">Etappkartan</span>
+        <span id="bar-info"></span>
+      </button>
+      <button id="locate" class="primary" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+        <span>Visa min position</span>
+      </button>
+    </div>
+    <button id="nearest" type="button" hidden></button>
+    <div id="choices">
     <div id="filter" role="group" aria-label="Visa på kartan"></div>
     <label for="stage">Etapp</label>
     <select id="stage"></select>
@@ -36,10 +48,9 @@
     <p id="announce" class="visually-hidden" role="status"></p>
     <p id="note" hidden></p>
     <div class="buttons">
-      <button id="nearest" type="button" hidden></button>
-      <button id="locate" class="primary" type="button">Visa min position</button>
       <button id="start" type="button" disabled>Börja här</button>
       <button id="reverse" type="button">Byt riktning</button>
+    </div>
     </div>
   </main>
   <dialog id="stage-list" aria-labelledby="list-title">

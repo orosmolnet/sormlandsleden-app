@@ -1,6 +1,6 @@
 // Bakgrundskartan: egna rutor (karta/) som ritas i en stil för vandring.
 import { readSaved, save } from './cache.js';
-import { readTile, isSaved, saveMap } from './savemap.js';
+import { readTile, isSaved, saveLabel, saveMap } from './savemap.js';
 
 const L = window.L;
 const P = window.protomapsL;
@@ -113,6 +113,12 @@ export function addSaveButton(map, announce) {
   const failed = new Set();
   const tilesOf = (ref) => index.stages[ref].tiles.map((i) => index.tiles[i]);
 
+  function write(state) {
+    const { text, name } = saveLabel(state);
+    button.textContent = text;
+    button.setAttribute('aria-label', name);
+    button.title = name;
+  }
   async function show(ref) {
     current = ref;
     await ready;
@@ -120,12 +126,9 @@ export function addSaveButton(map, announce) {
     if (!stage) { button.hidden = true; return; }
     const saved = !saving.has(ref) && await isSaved(tilesOf(ref));
     if (current !== ref) return; // man hann byta etapp
-    const mb = (stage.bytes / 1e6).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     button.hidden = false;
     button.disabled = saved || saving.has(ref);
-    if (saving.has(ref)) button.textContent = `Sparar kartan ${Math.floor(saving.get(ref) * 100)} %`;
-    else if (saved) button.textContent = '✓ Kartan är sparad';
-    else button.textContent = failed.has(ref) ? 'Avbröts. Försök igen' : `Spara kartan (${mb} MB)`;
+    write({ ref, bytes: stage.bytes, part: saving.get(ref), saved, failed: failed.has(ref) });
   }
 
   button.addEventListener('click', async () => {
@@ -138,7 +141,7 @@ export function addSaveButton(map, announce) {
     try {
       await saveMap(tilesOf(ref), (part) => {
         saving.set(ref, part);
-        if (current === ref) button.textContent = `Sparar kartan ${Math.floor(part * 100)} %`;
+        if (current === ref) write({ ref, part });
       });
       announce(`Kartan för etapp ${ref} är sparad i mobilen.`);
     } catch {

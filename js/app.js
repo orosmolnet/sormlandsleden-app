@@ -9,6 +9,7 @@ import { readDone } from './done.js';
 import { createStageList } from './stagelist.js';
 import { loadTimetable } from './timetable.js';
 import { addBasemap, addSaveButton } from './basemap.js';
+import { barText, createPanel, WARNINGS } from './panel.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -16,6 +17,7 @@ const LAST_STAGE = 'senaste-etapp';
 const FILTER = 'visa-pa-kartan';
 const DONE = 'gangna-etapper';
 const SHOW_DONE = 'visa-gangna';
+const PANEL = 'panel-utfalld';
 const ORANGE = '#c2410c';
 const GREEN = '#17603a'; // betyder alltid "gått"
 const FORGET_AFTER = 10 * 60 * 1000; // efter en lång paus säger förra platsen inget om var man är nu
@@ -31,7 +33,8 @@ async function loadStages() {
   } catch (error) {
     $('status').textContent = 'Leden kunde inte laddas. Kontrollera täckningen och försök igen.';
     $('status').classList.add('warning');
-    $('announce').textContent = $('status').textContent;
+    $('announce').textContent = $('bar-info').textContent = $('status').textContent;
+    $('bar-info').classList.add('warning');
     $('locate').textContent = 'Försök igen';
     $('locate').addEventListener('click', () => location.reload());
     $('reverse').disabled = $('stage').disabled = true;
@@ -162,11 +165,13 @@ let watchId = null;
 let refreshing = false;
 let follow = false;
 let zoomToMe = false;
+let stageView = null; // zoomen när kartan visar hela etappen, null när man flyttat den
 let nearest = null; // en annan etapp som ligger närmare
 let lastKind = '';
 
 // Är man nära leden visas platsen på nära håll, annars både platsen och hela leden.
 function showMe() {
+  stageView = null;
   if (fix.offset > 1000) map.fitBounds(line.getBounds().extend(fix.pos), { padding: [24, 24] });
   else map.setView(fix.pos, Math.max(map.getZoom(), 15));
 }
@@ -269,15 +274,17 @@ function render() {
   const startAlong = settings.startAlong ?? (reversed ? total : 0);
 
   $('status').textContent = text;
-  $('status').classList.toggle('warning', ['denied', 'unavailable', 'off', 'inaccurate', 'stale'].includes(kind));
+  $('status').classList.toggle('warning', WARNINGS.includes(kind));
   // Skärmläsare får bara höra när läget ändras, inte varje ny meter.
   if (kind !== lastKind && kind !== 'idle') $('announce').textContent = text;
   lastKind = kind;
 
+  let numbers = { walked: null, remaining: null };
   if (along != null) {
     const { walked, remaining } = progress({ along, total, startAlong, reversed });
-    $('walked').textContent = km(walked);
-    $('remaining').textContent = km(remaining);
+    numbers = { walked: km(walked), remaining: km(remaining) };
+    $('walked').textContent = numbers.walked;
+    $('remaining').textContent = numbers.remaining;
     walkedLine.setLatLngs(walked > 0 ? slice(points, cum, Math.min(startAlong, along), Math.max(startAlong, along)) : []);
   } else {
     $('walked').textContent = $('remaining').textContent = '–';
@@ -285,7 +292,12 @@ function render() {
   }
   $('numbers').classList.toggle('frozen', along != null && kind !== 'ok');
 
-  $('route').textContent = `${reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`}, ${km(total)}`;
+  const route = reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`;
+  $('route').textContent = `${route}, ${km(total)}`;
+  $('bar-title').textContent = `${trail.ref}. ${route}`;
+  const bar = barText({ kind, text, ...numbers, length: km(total) });
+  $('bar-info').textContent = bar.text;
+  $('bar-info').classList.toggle('warning', bar.warning);
   const isDone = done.has(trail.ref);
   $('done').textContent = isDone ? '✓ Gången' : 'Markera som gången';
   $('done').setAttribute('aria-pressed', isDone);
@@ -320,13 +332,24 @@ $('reverse').addEventListener('click', () => {
   save();
   render();
 });
-map.on('dragstart popupopen', () => { follow = false; });
+map.on('dragstart popupopen', () => { follow = false; stageView = null; });
 // En lång ruta får rulla i stället för att sticka ut utanför kartan.
 map.on('popupopen', ({ popup }) => {
   popup.options.maxHeight = Math.max(120, map.getSize().y - 70);
   popup.update();
 });
 new ResizeObserver(() => map.invalidateSize()).observe($('map'));
+createPanel({
+  panel: $('panel'),
+  toggle: $('toggle'),
+  open: load(PANEL) === true,
+  onChange(open) {
+    store(PANEL, open);
+    map.invalidateSize();
+    // Har man inte rört kartan ska etappen fortsätta fylla den.
+    if (map.getZoom() === stageView) fitStage();
+  },
+});
 
 setInterval(() => {
   if (watchId == null || document.hidden) return;
@@ -350,6 +373,10 @@ function where({ along: target, offset }) {
 }
 
 // --- Byta etapp ---
+function fitStage() {
+  map.fitBounds(line.getBounds(), { padding: [24, 24], animate: false });
+  stageView = map.getZoom();
+}
 function selectStage(ref) {
   trail = stages.find((s) => s.ref === ref) ?? stages[0];
   ({ points, cum, total } = trail);
@@ -367,7 +394,7 @@ function selectStage(ref) {
   line.setLatLngs(points);
   firstEnd.setLatLng(points[0]);
   lastEnd.setLatLng(points.at(-1));
-  map.fitBounds(line.getBounds(), { padding: [24, 24] }); // före ikonerna, som behöver en färdig kartvy
+  fitStage(); // före ikonerna, som behöver en färdig kartvy
   const all = [
     ...trail.places.map((p) => placeIcon(p, where)),
     ...trail.stops.map((s) => stopIcon(s, where)),

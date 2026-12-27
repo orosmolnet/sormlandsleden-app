@@ -21,6 +21,19 @@ export async function saveTiles(tiles, { has, get, put, onProgress }) {
   if (failure) throw failure;
 }
 
+/** Kort text på knappen, och ett helt namn för skärmläsare. part är andelen klar medan den sparas. */
+export function saveLabel({ ref, bytes, part, saved, failed }) {
+  const stage = `för etapp ${ref}`;
+  if (part != null) {
+    const text = `${Math.floor(part * 100)} %`;
+    return { text, name: `${text} av kartan ${stage} är sparad` };
+  }
+  if (saved) return { text: '✓ Sparad', name: `✓ Sparad karta ${stage}` };
+  if (failed) return { text: 'Försök igen', name: `Försök igen att spara kartan ${stage}` };
+  const mb = (bytes / 1e6).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return { text: 'Spara karta', name: `Spara karta ${stage}, ${mb} MB` };
+}
+
 const urlOf = (tile) => `karta/${tile}.bin`;
 const openCache = () => caches.open(CACHE);
 

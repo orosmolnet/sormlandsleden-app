@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tileAt, stageTiles } from '../scripts/karta.mjs';
-import { saveTiles } from '../js/savemap.js';
+import { saveLabel, saveTiles } from '../js/savemap.js';
 
 const line = [[59, 17], [59.05, 17]]; // cirka 5,6 km rakt norrut, bara två punkter
 
@@ -36,4 +36,15 @@ test('misslyckas en ruta blir det ett fel, men resten sparas till nästa försö
   const s = store();
   await assert.rejects(saveTiles(['a', 'b', 'c'], { ...s, get: async (t) => { if (t === 'a') throw new Error('nät'); return t; }, onProgress() {} }));
   assert.deepEqual([...s.m.keys()].sort(), ['b', 'c']);
+});
+
+test('spara-knappens korta text och hela namnet för skärmläsare', () => {
+  assert.deepEqual(saveLabel({ ref: '1', bytes: 3120000 }), { text: 'Spara karta', name: 'Spara karta för etapp 1, 3,1 MB' });
+  assert.equal(saveLabel({ ref: '1', bytes: 1, part: 0.559 }).text, '55 %');
+  assert.equal(saveLabel({ ref: '1', bytes: 1, saved: true }).text, '✓ Sparad');
+  assert.equal(saveLabel({ ref: '1', bytes: 1, failed: true }).text, 'Försök igen');
+  for (const state of [{ part: 0.5 }, { saved: true }, { failed: true }]) {
+    const { text, name } = saveLabel({ ref: '1', bytes: 1, ...state });
+    assert.ok(name.startsWith(text)); // röststyrning går på det man ser
+  }
 });
