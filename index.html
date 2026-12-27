@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://transport.integration.sl.se">
   <title>Etappkartan – vandra Sörmlandsleden</title>
   <meta name="description" content="Se var på Sörmlandsleden du är och hur långt du har kvar. Inofficiell karta.">
   <link rel="manifest" href="manifest.webmanifest">
@@ -19,6 +19,7 @@
   <div id="map" role="region" aria-label="Karta över leden"></div>
   <main>
     <h1 class="visually-hidden">Etappkartan för Sörmlandsleden</h1>
+    <div id="filter" role="group" aria-label="Visa på kartan"></div>
     <label for="stage">Etapp</label>
     <select id="stage"></select>
     <p id="route"></p>

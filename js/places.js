@@ -1,5 +1,5 @@
 // Ikoner och rutor för vindskydd, eldstäder och vatten.
-const L = window.L;
+import { iconMarker, svgIcon } from './dom.js';
 
 const KINDS = {
   shelter: { title: 'Vindskydd', svg: '<path d="M3 19 5 8l16-3v14" /><path d="M2 9 22 4" /><path d="M9 19v-5h7v5" />' },
@@ -23,34 +23,25 @@ function advice(place) {
 // Bara enheter med mus får en ruta vid hovring. På mobilen gäller tryck.
 const canHover = window.matchMedia('(hover: hover)').matches;
 
-/** Ritar platserna i lagret. where(place) ger texten om hur långt det är dit, räknat när rutan öppnas. */
-export function addPlaces(layer, places, where) {
-  for (const place of places) {
-    const { title, svg } = KINDS[place.kind];
-    const label = place.name ? `${title}: ${place.name}` : title;
-    const marker = L.marker(place.pos, {
-      icon: L.divIcon({
-        className: `place place-${place.kind}`,
-        iconSize: [44, 44],
-        popupAnchor: [0, -14],
-        html: `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`,
-      }),
-    }).addTo(layer);
-    marker.getElement().setAttribute('aria-label', label);
-    const content = () => {
-      // textContent i stället för HTML: namnen kommer från en öppen databas som vem som helst kan ändra.
-      const box = document.createElement('div');
-      for (const [tag, text] of [['strong', label], ['p', place.info.join(' ')], ['p', where(place)], ['p', advice(place)]]) {
-        if (text) box.appendChild(document.createElement(tag)).textContent = text;
-      }
-      return box;
-    };
-    marker.bindPopup(content, { maxWidth: 240 });
-    if (canHover) {
-      marker.bindTooltip(content, { className: 'place-tip', direction: 'top', offset: [0, -14], opacity: 1 });
-      // Är rutan redan öppen efter ett klick behövs inte samma text en gång till.
-      const hideTip = () => { if (marker.isPopupOpen()) marker.closeTooltip(); };
-      marker.on('popupopen tooltipopen', hideTip);
+/** where(place) ger texten om hur långt det är dit, räknat när rutan öppnas. */
+export function placeIcon(place, where) {
+  const { title, svg } = KINDS[place.kind];
+  const label = place.name ? `${title}: ${place.name}` : title;
+  const marker = iconMarker(place.pos, label, `place-${place.kind}`, svgIcon(svg));
+  const content = () => {
+    // textContent i stället för HTML: namnen kommer från en öppen databas som vem som helst kan ändra.
+    const box = document.createElement('div');
+    for (const [tag, text] of [['strong', label], ['p', place.info.join(' ')], ['p', where(place)], ['p', advice(place)]]) {
+      if (text) box.appendChild(document.createElement(tag)).textContent = text;
     }
+    return box;
+  };
+  marker.bindPopup(content, { maxWidth: 240 });
+  if (canHover) {
+    marker.bindTooltip(content, { className: 'place-tip', direction: 'top', offset: [0, -14], opacity: 1 });
+    // Är rutan redan öppen efter ett klick behövs inte samma text en gång till.
+    const hideTip = () => { if (marker.isPopupOpen()) marker.closeTooltip(); };
+    marker.on('popupopen tooltipopen', hideTip);
   }
+  return { category: place.kind, label, marker };
 }

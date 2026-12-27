@@ -1,10 +1,15 @@
 import { measure, locate, progress, slice } from './geo.js';
 import { assess, OFF_TRAIL } from './status.js';
-import { addPlaces } from './places.js';
+import { placeIcon } from './places.js';
+import { stopIcon } from './stops.js';
+import { serviceIcon } from './services.js';
+import { createIcons } from './icons.js';
+import { CATEGORIES, readFilter } from './filter.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
 const LAST_STAGE = 'senaste-etapp';
+const FILTER = 'visa-pa-kartan';
 const FORGET_AFTER = 10 * 60 * 1000; // efter en lång paus säger förra platsen inget om var man är nu
 
 // Först av allt, så att appen sparas i mobilen även om något annat strular.
@@ -77,7 +82,6 @@ for (const s of stages) {
 const casing = L.polyline([], { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(map);
 const line = L.polyline([], { color: '#c2410c', weight: 5, interactive: false }).addTo(map);
 const walkedLine = L.polyline([], { color: '#17603a', weight: 7, interactive: false }).addTo(map);
-const placesLayer = L.layerGroup().addTo(map);
 
 const endMarker = (point) => L.circleMarker(point, { radius: 7, color: '#1c241f', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
   .bindTooltip('', { permanent: true, direction: 'top', offset: [0, -6] }).addTo(map);
@@ -88,6 +92,26 @@ map.createPane('me').style.zIndex = 620;
 map.getPane('me').style.pointerEvents = 'none';
 const accuracyCircle = L.circle([59, 17], { radius: 0, color: '#1d4ed8', weight: 1, fillOpacity: 0.12, interactive: false });
 const me = L.circleMarker([59, 17], { pane: 'me', radius: 9, color: '#fff', weight: 3, fillColor: '#1d4ed8', fillOpacity: 1, interactive: false });
+
+// --- Ikoner och filter ---
+const icons = createIcons(map, () => { follow = false; });
+const filter = readFilter(load(FILTER));
+const chips = CATEGORIES.map(({ key, label }) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `chip chip-${key}`;
+  button.append(label, ' ');
+  const count = button.appendChild(document.createElement('span'));
+  button.setAttribute('aria-pressed', filter.has(key));
+  button.addEventListener('click', () => {
+    if (!filter.delete(key)) filter.add(key);
+    button.setAttribute('aria-pressed', filter.has(key));
+    store(FILTER, [...filter]);
+    icons.show(filter);
+  });
+  $('filter').append(button);
+  return { key, count };
+});
 
 // --- Position ---
 let fix = null; // senaste positionen från mobilen
@@ -294,8 +318,15 @@ function selectStage(ref) {
   firstEnd.setLatLng(points[0]);
   lastEnd.setLatLng(points.at(-1));
   map.fitBounds(line.getBounds(), { padding: [24, 24] }); // före ikonerna, som behöver en färdig kartvy
-  placesLayer.clearLayers();
-  addPlaces(placesLayer, trail.places, where);
+  const all = [
+    ...trail.places.map((p) => placeIcon(p, where)),
+    ...trail.stops.map((s) => stopIcon(s, where)),
+    ...trail.services.map((s) => serviceIcon(s, where)),
+  ];
+  icons.set(all);
+  icons.show(filter);
+  // Antalet visar direkt om etappen saknar till exempel boende.
+  for (const { key, count } of chips) count.textContent = all.filter((i) => i.category === key).length;
   if (fix) placeOnTrail();
   render();
 }
