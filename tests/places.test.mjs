@@ -54,3 +54,7 @@ test('etapp 1 har kranen, Sandakällan och eldstäder, men inte den förbjudna',
   assert.ok(places.some((p) => p.kind === 'fire'));
   assert.ok(!ids.includes('node/4525373285'));
 });
+test('ett vindskydd är värt en längre omväg än en eldstad', () => {
+  const shelter = { amenity: 'shelter', shelter_type: 'lean_to' };
+  assert.deepEqual(kinds(node(1, shelter, 59.005, 18.03), node(2, shelter, 59.005, 18.04), node(3, { amenity: 'bbq' }, 59.005, 18.03)), ['shelter']); // 1,7 och 2,3 km
+});

@@ -1,6 +1,7 @@
 // Rutan "Mina etapper": progressbar, kryssrutor och säkerhetskopia.
 import { summary, backupLink, readBackup } from './done.js';
 import { el } from './dom.js';
+import { isSide } from './trailstyle.js';
 
 const $ = (id) => document.getElementById(id);
 const wholeKm = (m) => Math.round(m / 1000).toLocaleString('sv-SE');
@@ -18,7 +19,7 @@ export function createStageList({ stages, done, km, onChange }) {
   };
 
   for (const [id, side] of [['main-stages', false], ['side-stages', true]]) {
-    for (const s of stages.filter((x) => x.ref.includes(':') === side)) {
+    for (const s of stages.filter((x) => isSide(x) === side)) {
       const label = el('label', '', el('li', '', $(id)));
       const box = el('input', '', label);
       box.type = 'checkbox';

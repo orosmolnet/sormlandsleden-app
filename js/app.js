@@ -4,11 +4,13 @@ import { placeIcon } from './places.js';
 import { stopIcon } from './stops.js';
 import { serviceIcon } from './services.js';
 import { createIcons } from './icons.js';
+import { allItems } from './items.js';
 import { CATEGORIES, readFilter } from './filter.js';
 import { readDone } from './done.js';
 import { createStageList } from './stagelist.js';
 import { loadTimetable } from './timetable.js';
 import { addBasemap, addSaveButton } from './basemap.js';
+import { GREEN, isSide, trailStyle } from './trailstyle.js';
 import { barText, createPanel, WARNINGS } from './panel.js';
 
 const L = window.L;
@@ -18,8 +20,6 @@ const FILTER = 'visa-pa-kartan';
 const DONE = 'gangna-etapper';
 const SHOW_DONE = 'visa-gangna';
 const PANEL = 'panel-utfalld';
-const ORANGE = '#c2410c';
-const GREEN = '#17603a'; // betyder alltid "gått"
 const FORGET_AFTER = 10 * 60 * 1000; // efter en lång paus säger förra platsen inget om var man är nu
 
 // Först av allt, så att appen sparas i mobilen även om något annat strular.
@@ -77,9 +77,9 @@ const showSaveButton = addSaveButton(map, (text) => { $('announce').textContent 
 map.createPane('others').style.zIndex = 390;
 const others = L.canvas({ pane: 'others', tolerance: 12 });
 for (const s of stages) {
-  s.outline = L.polyline(s.points, { renderer: others, pane: 'others', color: ORANGE, weight: 3, opacity: 0.6 }).addTo(map).bindPopup(() => {
+  s.outline = L.polyline(s.points, { renderer: others, pane: 'others', ...trailStyle(s, {}) }).addTo(map).bindPopup(() => {
     const box = document.createElement('div');
-    box.appendChild(document.createElement('strong')).textContent = `Etapp ${s.ref}`;
+    box.appendChild(document.createElement('strong')).textContent = `${isSide(s) ? 'Sidoetapp' : 'Etapp'} ${s.ref}`;
     box.appendChild(document.createElement('p')).textContent = `${s.from} → ${s.to}, ${km(s.total)}`;
     if (done.has(s.ref)) box.appendChild(document.createElement('p')).textContent = '✓ Gången';
     if (s !== trail) {
@@ -92,7 +92,7 @@ for (const s of stages) {
   });
 }
 const casing = L.polyline([], { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(map);
-const line = L.polyline([], { color: ORANGE, weight: 5, interactive: false }).addTo(map);
+const line = L.polyline([], { interactive: false }).addTo(map);
 const walkedLine = L.polyline([], { color: GREEN, weight: 7, interactive: false }).addTo(map);
 
 const endMarker = (point) => L.circleMarker(point, { radius: 7, color: '#1c241f', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
@@ -139,8 +139,7 @@ function setDone(refs, walked) {
 }
 function drawDone() {
   for (const s of stages) {
-    const green = showDone && done.has(s.ref);
-    s.outline.setStyle({ color: green ? GREEN : ORANGE, weight: green ? 5 : 3, opacity: green ? 0.9 : 0.6 });
+    s.outline.setStyle(trailStyle(s, { green: showDone && done.has(s.ref) }));
   }
   stageList.update();
 }
@@ -293,7 +292,7 @@ function render() {
   $('numbers').classList.toggle('frozen', along != null && kind !== 'ok');
 
   const route = reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`;
-  $('route').textContent = `${route}, ${km(total)}`;
+  $('route').textContent = `${isSide(trail) ? 'Sidoetapp' : 'Huvudled'}: ${route}, ${km(total)}`;
   $('bar-title').textContent = `${trail.ref}. ${route}`;
   const bar = barText({ kind, text, ...numbers, length: km(total) });
   $('bar-info').textContent = bar.text;
@@ -303,7 +302,7 @@ function render() {
   $('done').setAttribute('aria-pressed', isDone);
   // Går man en avklarad etapp igen visas dagens vandring i stället: orange kvar, grönt gått.
   const green = showDone && isDone && along == null;
-  line.setStyle({ color: green ? GREEN : ORANGE, weight: green ? 7 : 5 });
+  line.setStyle(trailStyle(trail, { green, selected: true }));
   $('nearest').hidden = kind !== 'off' || !nearest;
   if (nearest) $('nearest').textContent = `Byt till etapp ${nearest.ref} (${metres(nearest.offset)} bort)`;
   firstEnd.setTooltipContent(reversed ? 'Mål' : 'Start');
@@ -364,8 +363,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Hur långt är det till en eldstad eller vatten?
-function where({ along: target, offset }) {
-  const aside = offset > 20 ? `, ${offset} m från leden` : '';
+function where({ along: target, offset }, stage) {
+  const aside = offset > 20 ? `, ${metres(offset)} från leden` : '';
+  if (stage !== trail) return `Etapp ${stage.ref}: ${km(target)} från etappens start${aside}`;
   if (along == null) return `${km(settings.reversed ? total - target : target)} från etappens start${aside}`;
   const ahead = settings.reversed ? along - target : target - along;
   if (Math.abs(ahead) < 50) return `Här${aside}`;
@@ -373,6 +373,7 @@ function where({ along: target, offset }) {
 }
 
 // --- Byta etapp ---
+const CREATE = { place: placeIcon, stop: stopIcon, service: serviceIcon };
 function fitStage() {
   map.fitBounds(line.getBounds(), { padding: [24, 24], animate: false });
   stageView = map.getZoom();
@@ -395,20 +396,24 @@ function selectStage(ref) {
   firstEnd.setLatLng(points[0]);
   lastEnd.setLatLng(points.at(-1));
   fitStage(); // före ikonerna, som behöver en färdig kartvy
-  const all = [
-    ...trail.places.map((p) => placeIcon(p, where)),
-    ...trail.stops.map((s) => stopIcon(s, where)),
-    ...trail.services.map((s) => serviceIcon(s, where)),
-  ];
-  icons.set(all);
+  const all = allItems(stages, trail);
+  icons.set(all.map(({ type, category, item, stage }) => ({
+    category, pos: item.pos, create: () => CREATE[type](item, (x) => where(x, stage)),
+  })));
   icons.show(filter);
-  // Antalet visar direkt om etappen saknar till exempel boende.
-  for (const { key, count } of chips) count.textContent = all.filter((i) => i.category === key).length;
+  // Antalet gäller den valda etappen. Det visar direkt om etappen saknar till exempel boende.
+  for (const { key, count } of chips) count.textContent = all.filter((i) => i.stage === trail && i.category === key).length;
+  $('counts').textContent = `Ikonerna visas för hela leden. Antalen gäller etapp ${trail.ref}.`;
   showSaveButton(trail.ref);
   if (fix) placeOnTrail();
   render();
 }
-for (const s of stages) $('stage').add(new Option(`${s.ref}. ${s.from} → ${s.to}`, s.ref));
+for (const [label, side] of [['Huvudleden', false], ['Sidoetapper', true]]) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const s of stages) if (isSide(s) === side) group.append(new Option(`${s.ref}. ${s.from} → ${s.to}`, s.ref));
+  $('stage').append(group);
+}
 $('stage').addEventListener('change', (event) => selectStage(event.target.value));
 $('nearest').addEventListener('click', () => { selectStage(nearest.ref); $('locate').click(); });
 selectStage(load(LAST_STAGE));

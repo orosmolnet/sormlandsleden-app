@@ -2,6 +2,7 @@
 import { distance, locate, measure } from '../js/geo.js';
 
 const MAX_OFFSET = 300; // meter från leden
+const SHELTER_OFFSET = 2000; // tak över huvudet är värt en längre omväg
 const SAME_PLACE = 50; // så nära varandra räknas två av samma sort som en plats
 const FORBIDDEN = /against .*(regulation|rule)|not allowed|prohibited|förbjud/i;
 
@@ -40,10 +41,10 @@ export function pickPlaces(elements, points, notes = {}) {
   for (const e of elements) {
     const pos = [e.lat ?? e.center.lat, e.lon ?? e.center.lon];
     const { along, offset } = locate(points, cum, pos);
-    if (offset > MAX_OFFSET) continue;
     const id = `${e.type}/${e.id}`;
     const info = [notes[id], ...factsOf(e.tags)].filter(Boolean);
     for (const kind of kindsOf(e.tags)) {
+      if (offset > (kind === 'shelter' ? SHELTER_OFFSET : MAX_OFFSET)) continue;
       places.push({
         id, kind, name: e.tags.name ?? null, pos,
         along: Math.round(along), offset: Math.round(offset),

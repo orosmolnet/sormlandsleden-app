@@ -1,4 +1,6 @@
 // Vilka etapper man har gått. Ren logik, så att den kan testas utan webbläsare.
+import { isSide } from './trailstyle.js';
+
 const KEY = 'klara=';
 
 const only = (refs, stages) => stages.map((s) => s.ref).filter((ref) => refs.includes(ref));
@@ -13,7 +15,7 @@ export function summary(stages, done) {
     const metres = (l) => l.reduce((sum, s) => sum + s.total, 0);
     return { count: walked.length, of: list.length, metres: metres(walked), ofMetres: metres(list) };
   };
-  return { main: count(stages.filter((s) => !s.ref.includes(':'))), side: count(stages.filter((s) => s.ref.includes(':'))) };
+  return { main: count(stages.filter((s) => !isSide(s))), side: count(stages.filter(isSide)) };
 }
 
 // Kryssen ligger efter # i länken. Den delen skickar webbläsaren aldrig till servern.

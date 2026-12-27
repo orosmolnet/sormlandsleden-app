@@ -92,10 +92,18 @@ select {
   font-weight: 600;
   text-overflow: ellipsis;
 }
+/* Vad linjerna på kartan betyder. Samma färger som i js/trailstyle.js, på ljus botten som kartans. */
+.key { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--muted); }
+.key span { display: flex; align-items: center; gap: 0.375rem; }
+.key span::before { content: ""; width: 1.75rem; height: 0.75rem; border-radius: 0.125rem; background: linear-gradient(var(--c), var(--c)) center / 100% 4px no-repeat #f3efe4; }
+.key .key-main { --c: #c2410c; }
+.key .key-done { --c: #17603a; }
+.key .key-side::before { background: repeating-linear-gradient(90deg, #7e22ce 0 7px, transparent 7px 10.5px) center / 100% 4px no-repeat #f3efe4; }
 #route { margin: 0.375rem 0 0; color: var(--muted); }
 #note { margin: 0 0 0.75rem; font-size: 0.875rem; color: var(--muted); }
 
-#filter { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 0.625rem; }
+#filter { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 0.375rem; }
+#counts { margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--muted); }
 .chip { flex: 1 1 auto; padding: 0.25rem 0.5rem; font-size: 0.875rem; color: var(--muted); }
 .chip span { font-variant-numeric: tabular-nums; }
 /* Samma färg som ikonerna på kartan. Bocken gör att läget syns även utan färg. */
