@@ -2,7 +2,8 @@
 
 En liten webbapp som visar Sörmlandsledens etapper, din position och hur långt du har gått
 och har kvar. Den visar också vindskydd, eldstäder, vatten, mat, övernattning och hållplatser nära
-leden, med avgångstider där SL kör. Man väljer själv vad som syns på kartan. Appen är ett privat projekt och har ingen
+leden, med avgångstider där SL kör. Man väljer själv vad som syns på kartan,
+och kan kryssa i vilka etapper man har gått. Kryssen sparas bara i mobilen. Appen är ett privat projekt och har ingen
 koppling till Föreningen Sörmlandsleden.
 
 Positionen används bara när appen syns på skärmen och skickas inte till någon server.

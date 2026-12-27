@@ -23,6 +23,10 @@
     <label for="stage">Etapp</label>
     <select id="stage"></select>
     <p id="route"></p>
+    <div class="done-row">
+      <button id="done" type="button" aria-pressed="false">Markera som gången</button>
+      <button id="open-list" type="button">Mina etapper <span id="done-short"></span><progress id="done-bar-small" max="62" value="0" aria-hidden="true"></progress></button>
+    </div>
     <dl id="numbers">
       <div><dt>Gått</dt><dd id="walked">–</dd></div>
       <div><dt>Kvar</dt><dd id="remaining">–</dd></div>
@@ -37,5 +41,35 @@
       <button id="reverse" type="button">Byt riktning</button>
     </div>
   </main>
+  <dialog id="stage-list" aria-labelledby="list-title">
+    <header>
+      <h1 id="list-title">Mina etapper</h1>
+      <form method="dialog"><button>Stäng</button></form>
+      <p id="done-message" role="status"></p>
+    </header>
+    <div id="offer" hidden>
+      <p id="offer-text"></p>
+      <button id="offer-yes" type="button">Lägg till</button>
+      <button id="offer-no" type="button">Nej tack</button>
+    </div>
+    <p id="main-summary"></p>
+    <progress id="done-bar" max="62" value="0" aria-labelledby="main-summary"></progress>
+    <label class="switch"><input id="show-done" type="checkbox"> <span>Visa gångna etapper i grönt på kartan</span></label>
+    <h2>Huvudleden</h2>
+    <ul id="main-stages"></ul>
+    <h2 id="side-summary">Sidoetapper</h2>
+    <ul id="side-stages"></ul>
+    <h2>Säkerhetskopia</h2>
+    <p>Kryssen sparas bara i den här mobilen. Kopiera en länk med dem, så kan du lägga in dem igen eller i en annan mobil.</p>
+    <button id="copy" type="button">Kopiera säkerhetskopia</button>
+    <details id="restore">
+      <summary>Läs in en säkerhetskopia</summary>
+      <form id="restore-form">
+        <label for="backup">Klistra in länken</label>
+        <input id="backup" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button>Läs in</button>
+      </form>
+    </details>
+  </dialog>
 </body>
 </html>

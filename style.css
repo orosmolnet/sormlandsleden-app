@@ -68,6 +68,53 @@ select {
 .chip-food { --chip: #92500a; }
 .chip-sleep { --chip: #86198f; }
 
+/* Gångna etapper */
+.done-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.done-row button { flex: 1 1 0; padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+#done[aria-pressed="true"] { border-color: #17603a; background: #17603a; color: #fff; font-weight: 600; }
+#open-list progress { height: 0.375rem; margin-top: 0.25rem; }
+progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 0.75rem;
+  border: 0 solid;
+  border-radius: 1rem;
+  overflow: clip;
+  background: var(--line);
+}
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 1rem; }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 1rem; }
+
+dialog {
+  width: min(34rem, 100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--text);
+}
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(0 0 0 / 0.5); overflow: hidden; overscroll-behavior: contain; }
+/* Stängknappen ska gå att nå även när man har rullat långt ner i listan. */
+dialog header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 0.75rem 0; background: var(--surface); }
+dialog h1 { margin: 0; font-size: 1.25rem; }
+dialog h2 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+dialog p { margin: 0 0 0.5rem; }
+dialog ul { margin: 0; padding: 0; list-style: none; }
+dialog li label, .switch { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; color: inherit; font-size: 1rem; }
+dialog li { border-top: 1px solid var(--line); }
+dialog li span { flex: 1; min-width: 0; }
+dialog li small { color: var(--muted); white-space: nowrap; }
+dialog input[type="checkbox"] { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--accent); }
+dialog input[type="text"] { width: 100%; min-height: 2.75rem; margin-bottom: 0.5rem; padding: 0.25rem 0.5rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); color: inherit; font: inherit; }
+dialog summary { padding: 0.75rem 0; cursor: pointer; }
+#done-message { flex: 1 0 100%; margin: 0.5rem 0 0; font-weight: 600; }
+#done-message:empty { display: none; }
+#offer { margin-bottom: 0.75rem; padding: 0.75rem; border: 2px solid var(--accent); border-radius: 0.5rem; }
+
 dl { display: flex; gap: 2rem; margin: 0.375rem 0; }
 dt { font-size: 0.875rem; color: var(--muted); }
 dd { margin: 0; font-size: 2rem; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -91,7 +138,7 @@ button.primary { flex: 1 0 100%; border-color: var(--accent); background: var(--
 .buttons button:not(.primary) { flex: 1 1 auto; }
 #nearest:not([hidden]) { flex: 1 0 100%; }
 button:disabled { color: var(--muted); cursor: not-allowed; border-style: dashed; }
-button:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

@@ -1,0 +1,4 @@
+# Hemligheter och lokala inställningar
+.env
+.env.*
+.claude/settings.local.json

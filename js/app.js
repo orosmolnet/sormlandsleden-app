@@ -5,11 +5,17 @@ import { stopIcon } from './stops.js';
 import { serviceIcon } from './services.js';
 import { createIcons } from './icons.js';
 import { CATEGORIES, readFilter } from './filter.js';
+import { readDone } from './done.js';
+import { createStageList } from './stagelist.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
 const LAST_STAGE = 'senaste-etapp';
 const FILTER = 'visa-pa-kartan';
+const DONE = 'gangna-etapper';
+const SHOW_DONE = 'visa-gangna';
+const ORANGE = '#c2410c';
+const GREEN = '#17603a'; // betyder alltid "gått"
 const FORGET_AFTER = 10 * 60 * 1000; // efter en lång paus säger förra platsen inget om var man är nu
 
 // Först av allt, så att appen sparas i mobilen även om något annat strular.
@@ -36,6 +42,8 @@ for (const s of stages) {
   s.total = s.cum.at(-1);
 }
 
+const km = (m) => `${(m / 1000).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+
 // Den valda etappen. Sätts av selectStage.
 let trail; let points; let cum; let total;
 
@@ -45,7 +53,7 @@ function load(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; /* privat läge eller trasig data */ }
 }
 function store(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* fungerar ändå, men minns inte */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; /* fungerar ändå, men minns inte */ }
 }
 function loadSettings() {
   const saved = load(`etapp-${trail.ref}`);
@@ -66,10 +74,11 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 map.createPane('others').style.zIndex = 390;
 const others = L.canvas({ pane: 'others', tolerance: 12 });
 for (const s of stages) {
-  L.polyline(s.points, { renderer: others, pane: 'others', color: '#c2410c', weight: 3, opacity: 0.6 }).addTo(map).bindPopup(() => {
+  s.outline = L.polyline(s.points, { renderer: others, pane: 'others', color: ORANGE, weight: 3, opacity: 0.6 }).addTo(map).bindPopup(() => {
     const box = document.createElement('div');
     box.appendChild(document.createElement('strong')).textContent = `Etapp ${s.ref}`;
     box.appendChild(document.createElement('p')).textContent = `${s.from} → ${s.to}, ${km(s.total)}`;
+    if (done.has(s.ref)) box.appendChild(document.createElement('p')).textContent = '✓ Gången';
     if (s !== trail) {
       const button = box.appendChild(document.createElement('button'));
       button.type = 'button';
@@ -80,8 +89,8 @@ for (const s of stages) {
   });
 }
 const casing = L.polyline([], { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(map);
-const line = L.polyline([], { color: '#c2410c', weight: 5, interactive: false }).addTo(map);
-const walkedLine = L.polyline([], { color: '#17603a', weight: 7, interactive: false }).addTo(map);
+const line = L.polyline([], { color: ORANGE, weight: 5, interactive: false }).addTo(map);
+const walkedLine = L.polyline([], { color: GREEN, weight: 7, interactive: false }).addTo(map);
 
 const endMarker = (point) => L.circleMarker(point, { radius: 7, color: '#1c241f', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
   .bindTooltip('', { permanent: true, direction: 'top', offset: [0, -6] }).addTo(map);
@@ -111,6 +120,37 @@ const chips = CATEGORIES.map(({ key, label }) => {
   });
   $('filter').append(button);
   return { key, count };
+});
+
+// --- Gångna etapper ---
+const done = readDone(load(DONE), stages);
+let showDone = load(SHOW_DONE) !== false;
+const stageList = createStageList({ stages, done, km, onChange: setDone });
+function setDone(refs, walked) {
+  for (const ref of refs) if (walked) done.add(ref); else done.delete(ref);
+  const saved = store(DONE, [...done]);
+  navigator.storage?.persist?.().catch(() => {}); // be webbläsaren att inte rensa kryssen
+  drawDone();
+  render();
+  return saved;
+}
+function drawDone() {
+  for (const s of stages) {
+    const green = showDone && done.has(s.ref);
+    s.outline.setStyle({ color: green ? GREEN : ORANGE, weight: green ? 5 : 3, opacity: green ? 0.9 : 0.6 });
+  }
+  stageList.update();
+}
+$('show-done').checked = showDone;
+$('show-done').addEventListener('change', (event) => {
+  showDone = event.target.checked;
+  store(SHOW_DONE, showDone);
+  drawDone();
+  render();
+});
+$('done').addEventListener('click', () => {
+  const saved = setDone([trail.ref], !done.has(trail.ref));
+  $('announce').textContent = saved ? '' : 'Kunde inte spara i mobilen.';
 });
 
 // --- Position ---
@@ -193,7 +233,6 @@ function refresh() {
 }
 
 // --- Text och knappar ---
-const km = (m) => `${(m / 1000).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 const metres = (m) => (m < 1000 ? `${Math.round(m)} m` : km(m));
 const age = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60000)} min`);
 
@@ -247,6 +286,12 @@ function render() {
   $('numbers').classList.toggle('frozen', along != null && kind !== 'ok');
 
   $('route').textContent = `${reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`}, ${km(total)}`;
+  const isDone = done.has(trail.ref);
+  $('done').textContent = isDone ? '✓ Gången' : 'Markera som gången';
+  $('done').setAttribute('aria-pressed', isDone);
+  // Går man en avklarad etapp igen visas dagens vandring i stället: orange kvar, grönt gått.
+  const green = showDone && isDone && along == null;
+  line.setStyle({ color: green ? GREEN : ORANGE, weight: green ? 7 : 5 });
   $('nearest').hidden = kind !== 'off' || !nearest;
   if (nearest) $('nearest').textContent = `Byt till etapp ${nearest.ref} (${metres(nearest.offset)} bort)`;
   firstEnd.setTooltipContent(reversed ? 'Mål' : 'Start');
@@ -334,6 +379,8 @@ for (const s of stages) $('stage').add(new Option(`${s.ref}. ${s.from} → ${s.t
 $('stage').addEventListener('change', (event) => selectStage(event.target.value));
 $('nearest').addEventListener('click', () => { selectStage(nearest.ref); $('locate').click(); });
 selectStage(load(LAST_STAGE));
+drawDone();
+stageList.checkLink();
 
 // Har man redan gett tillåtelse behöver man inte trycka på knappen igen.
 try {
