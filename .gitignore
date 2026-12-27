@@ -1,6 +1,11 @@
 # Hämtas varje natt av GitHub Actions
 data/tidtabell.json*
 
+# Byggs en gång i månaden av GitHub Actions
+karta/
+karta.ny/
+node_modules/
+
 # Hemligheter och lokala inställningar
 .env
 .env.*

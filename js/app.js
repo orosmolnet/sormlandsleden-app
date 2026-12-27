@@ -8,6 +8,7 @@ import { CATEGORIES, readFilter } from './filter.js';
 import { readDone } from './done.js';
 import { createStageList } from './stagelist.js';
 import { loadTimetable } from './timetable.js';
+import { addBasemap, addSaveButton } from './basemap.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -67,10 +68,8 @@ const save = () => store(`etapp-${trail.ref}`, settings);
 const map = L.map('map', { zoomControl: false });
 L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(map);
 map.attributionControl.setPrefix(false);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
-}).addTo(map);
+addBasemap(map);
+const showSaveButton = addSaveButton(map, (text) => { $('announce').textContent = text; });
 // Hela leden som tunna linjer under den valda etappen. Tryck på en för att välja den.
 map.createPane('others').style.zIndex = 390;
 const others = L.canvas({ pane: 'others', tolerance: 12 });
@@ -378,6 +377,7 @@ function selectStage(ref) {
   icons.show(filter);
   // Antalet visar direkt om etappen saknar till exempel boende.
   for (const { key, count } of chips) count.textContent = all.filter((i) => i.category === key).length;
+  showSaveButton(trail.ref);
   if (fix) placeOnTrail();
   render();
 }

@@ -1,6 +1,6 @@
 name: Publicera
 
-# Hämtar tidtabellen varje natt och publicerar appen. Körs också när main ändras.
+# Hämtar tidtabellen varje natt, bygger kartan en gång i månaden och publicerar appen. Körs också när main ändras.
 on:
   push:
     branches: [main]
@@ -30,7 +30,9 @@ jobs:
           node-version: 22
       - run: npm test
       - id: datum
-        run: echo "idag=$(TZ=Europe/Stockholm date +%F)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "idag=$(TZ=Europe/Stockholm date +%F)" >> "$GITHUB_OUTPUT"
+          echo "manad=$(TZ=Europe/Stockholm date +%Y-%m)" >> "$GITHUB_OUTPUT"
       # Trafiklab tillåter 50 hämtningar i månaden. Därför återanvänds dagens fil när koden ändras,
       # och går hämtningen inte används den senaste som fungerade.
       - id: sparad
@@ -47,10 +49,32 @@ jobs:
           node scripts/hamta-tidtabell.mjs || {
             test -f data/tidtabell.json && echo "::warning::Tidtabellen kunde inte hämtas. Den förra används."
           }
+      # Kartan byggs om varje månad, eller när etapperna eller byggskriptet ändras.
+      - id: karta
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: karta
+          key: karta-${{ hashFiles('data/etapper.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs') }}-${{ steps.datum.outputs.manad }}
+          restore-keys: karta-${{ hashFiles('data/etapper.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs') }}-
+      - name: Bygg kartan
+        if: steps.karta.outputs.cache-hit != 'true'
+        env:
+          PMTILES: ${{ runner.temp }}/pmtiles
+        run: |
+          bygg() {
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/pmtiles.tar.gz" https://github.com/protomaps/go-pmtiles/releases/download/v1.31.2/go-pmtiles_1.31.2_Linux_x86_64.tar.gz &&
+            echo "3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f  $RUNNER_TEMP/pmtiles.tar.gz" | sha256sum -c - &&
+            tar -xzf "$RUNNER_TEMP/pmtiles.tar.gz" -C "$RUNNER_TEMP" pmtiles &&
+            npm ci --ignore-scripts &&
+            node scripts/bygg-karta.mjs
+          }
+          bygg || {
+            test -f karta/index.json && echo "::warning::Kartan kunde inte byggas. Den förra används."
+          }
       - name: Samla filerna som ska publiceras
         run: |
           mkdir ut
-          cp -r index.html style.css sw.js manifest.webmanifest icon.svg icon.png js data vendor ut/
+          cp -r index.html style.css sw.js manifest.webmanifest icon.svg icon.png js data vendor karta ut/
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

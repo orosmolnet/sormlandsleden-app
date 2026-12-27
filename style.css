@@ -148,6 +148,17 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
   main { flex: 0 1 20rem; overflow-y: auto; }
 }
 
+.save-map {
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  background: rgb(255 255 255 / 0.95);
+  color: #1c241f;
+  font: 600 0.875rem/1.2 system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+.save-map:disabled { color: #17603a; cursor: default; }
+.leaflet-bottom .save-map { margin-bottom: 1.75rem; } /* fri från texten om källor */
+
 /* Klickytan är 44 px, men själva ikonen ritas mindre så att kartan syns. */
 .place { display: grid; place-items: center; }
 .place svg {
