@@ -7,6 +7,7 @@ import { createIcons } from './icons.js';
 import { CATEGORIES, readFilter } from './filter.js';
 import { readDone } from './done.js';
 import { createStageList } from './stagelist.js';
+import { loadTimetable } from './timetable.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
@@ -321,6 +322,11 @@ $('reverse').addEventListener('click', () => {
   render();
 });
 map.on('dragstart popupopen', () => { follow = false; });
+// En lång ruta får rulla i stället för att sticka ut utanför kartan.
+map.on('popupopen', ({ popup }) => {
+  popup.options.maxHeight = Math.max(120, map.getSize().y - 70);
+  popup.update();
+});
 new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 
 setInterval(() => {
@@ -381,6 +387,9 @@ $('nearest').addEventListener('click', () => { selectStage(nearest.ref); $('loca
 selectStage(load(LAST_STAGE));
 drawDone();
 stageList.checkLink();
+
+// Hämtas i bakgrunden, så att tiderna finns kvar i mobilen utan täckning.
+loadTimetable().catch(() => {});
 
 // Har man redan gett tillåtelse behöver man inte trycka på knappen igen.
 try {

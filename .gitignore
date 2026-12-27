@@ -1,3 +1,6 @@
+# Hämtas varje natt av GitHub Actions
+data/tidtabell.json*
+
 # Hemligheter och lokala inställningar
 .env
 .env.*

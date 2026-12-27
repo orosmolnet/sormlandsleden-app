@@ -2,7 +2,7 @@
 
 En liten webbapp som visar Sörmlandsledens etapper, din position och hur långt du har gått
 och har kvar. Den visar också vindskydd, eldstäder, vatten, mat, övernattning och hållplatser nära
-leden, med avgångstider där SL kör. Man väljer själv vad som syns på kartan,
+leden, med avgångstider: live där SL kör, annars enligt tidtabell. Man väljer själv vad som syns på kartan,
 och kan kryssa i vilka etapper man har gått. Kryssen sparas bara i mobilen. Appen är ett privat projekt och har ingen
 koppling till Föreningen Sörmlandsleden.
 
@@ -27,6 +27,8 @@ Höj versionen i `sw.js` när en fil ändras, annars får mobiler inte uppdateri
 - Ledens sträckning och platserna i `data/`: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
   tillgängliga under [Open Database License](https://opendatacommons.org/licenses/odbl/).
 - Avgångstider: SL via [Trafiklab.se](https://www.trafiklab.se). Hämtas när man trycker på en hållplats.
+- Tidtabell utanför SL: GTFS Sverige 2 från [Trafiklab.se](https://www.trafiklab.se). `npm run hamta-tidtabell` hämtar den
+  med en egen nyckel, se `.env-example`.
 - Kartbiblioteket [Leaflet](https://leafletjs.com): se `vendor/leaflet/LICENSE`.
 
 Kontrollera alltid eldningsförbud och lokala regler. Vattnet är inte kontrollerat.

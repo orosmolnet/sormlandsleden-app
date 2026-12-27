@@ -35,7 +35,7 @@ test('annars den närmaste inom 200 m, och ingen om det är längre', () => {
   assert.equal(matchSite({ name: 'Björkhagen', pos: [59.35, 18.2] }, sites), null);
 });
 const dep = (over) => ({ destination: 'Skarpnäck', display: '3 min', state: 'EXPECTED', scheduled: '2026-12-27T20:44:30', expected: '2026-12-27T20:46:10', line: { designation: '17', transport_mode: 'METRO' }, ...over });
-test('avgång visar förväntad tid, linje och mål', () => assert.deepEqual(upcoming({ departures: [dep()] }, 'metro', '2026-12-27'), [{ time: '20:46', planned: '20:44', text: 'Tunnelbana 17 mot Skarpnäck', cancelled: false, tomorrow: false }]));
+test('avgång visar förväntad tid, linje och mål', () => assert.deepEqual(upcoming({ departures: [dep()] }, 'metro', '2026-12-27'), [{ time: '20:46', planned: '20:44', text: 'Tunnelbana 17 mot Skarpnäck', cancelled: false, day: '' }]));
 test('inställd avgång märks, och tiden är den planerade', () => {
   const [d] = upcoming({ departures: [dep({ state: 'CANCELLED', expected: undefined })] });
   assert.deepEqual([d.time, d.cancelled], ['20:44', true]);
@@ -55,7 +55,7 @@ test('går inga tåg visas bussarna, som kan vara ersättningstrafik', () => {
 });
 test('avgång nästa dag märks, så att 08:40 inte tas för i dag', () => {
   const r = upcoming({ departures: [dep(), dep({ expected: '2026-12-28T08:40:00' })] }, 'metro', '2026-12-27');
-  assert.deepEqual(r.map((d) => d.tomorrow), [false, true]);
+  assert.deepEqual(r.map((d) => d.day), ['', 'i morgon']);
 });
 test('namn som bara skiljer i stor bokstav är samma station', () => assert.deepEqual(names(station('Södertälje Syd', 59.05, 18.001), station('Södertälje syd', 59.0505, 18.001)), ['Södertälje Syd']));
 test('museistationer som saknar märkning i OpenStreetMap tas inte med', () => {
@@ -87,4 +87,25 @@ test('andra fel försöker inte igen', async () => {
   const sl = server(500, 200);
   await assert.rejects(departures.getJson('/x', sl.get, noWait), { busy: false });
   assert.equal(sl.calls.length, 1);
+});
+
+// SL svarar ibland 200 med ett tomt eller trasigt svar, fast det finns avgångar.
+const answers = (...bodies) => {
+  let calls = 0;
+  return { count: () => calls, get: async () => ({ ok: true, status: 200, json: async () => bodies[calls++] }) };
+};
+test('ett tomt eller trasigt svar kollas en gång till', async () => {
+  for (const bad of [{ departures: [] }, { message: 'fel' }]) {
+    const sl = answers(bad, { departures: ['buss'] });
+    assert.deepEqual(await departures.getLiveDepartures('/x', sl.get, noWait), { departures: ['buss'] });
+  }
+});
+test('är svaret tomt två gånger går det inga bussar, och då slutar appen fråga', async () => {
+  const sl = answers({ departures: [] }, { departures: [] }, { departures: ['nej'] });
+  assert.deepEqual(await departures.getLiveDepartures('/x', sl.get, noWait), { departures: [] });
+  assert.equal(sl.count(), 2);
+});
+test('är svaret trasigt två gånger blir det ett fel, inte "inga avgångar"', async () => {
+  const sl = answers({}, {});
+  await assert.rejects(departures.getLiveDepartures('/x', sl.get, noWait), { busy: true });
 });

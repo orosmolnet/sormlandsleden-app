@@ -1,8 +1,9 @@
 // Ikoner för hållplatser, och rutan med avgångar.
 import { getDepartures } from './departures.js';
+import { getTimetable } from './timetable.js';
 import { el, link, iconMarker, svgIcon } from './dom.js';
 
-const REFRESH = 30000;
+const REFRESH = 60000;
 
 const WHEELS = '<path d="M8 21l1.5-3M16 21l-1.5-3" />';
 const KINDS = {
@@ -12,10 +13,11 @@ const KINDS = {
   metro: { title: 'Tunnelbana', svg: '<path d="M5 6h14M12 6v13" />' },
 };
 
-function showDepartures(box, list) {
+/** fetched är dagen då tidtabellen hämtades, eller null om tiderna kommer live från SL. */
+function showDepartures(box, list, fetched = null) {
   box.replaceChildren();
   if (!list?.length) {
-    el('p', list ? 'Inga avgångar de närmaste 20 timmarna.' : 'Hittar inga avgångstider för den här hållplatsen.', box);
+    el('p', list ? `Inga avgångar ${fetched ? 'den närmaste veckan' : 'de närmaste 20 timmarna'}.` : 'Hittar inga avgångstider för den här hållplatsen.', box);
     return;
   }
   const ul = el('ul', '', box);
@@ -23,14 +25,17 @@ function showDepartures(box, list) {
     const li = el('li', '', ul);
     el('b', d.time, li);
     el('span', d.text, li);
-    if (d.tomorrow) el('small', 'i morgon', li);
+    if (d.day) el('small', d.day, li);
+    if (d.book) el('em', 'Måste beställas i förväg', li);
     if (d.cancelled) {
       li.className = 'cancelled';
       el('em', 'Inställd', li);
     } else if (d.time !== d.planned) el('small', `tidtabell ${d.planned}`, li);
   }
   const now = new Date().toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
-  const source = el('p', `Uppdaterat ${now}. Källa: SL via `, box);
+  const source = el('p', fetched
+    ? `Enligt tidtabell, hämtad ${fetched}. Förseningar och inställda turer syns inte. Källa: `
+    : `Uppdaterat ${now}. Källa: SL via `, box);
   source.className = 'source';
   link('Trafiklab.se', 'https://www.trafiklab.se', source);
 }
@@ -53,23 +58,22 @@ export function stopIcon(stop, where) {
 
     const load = async () => {
       try {
-        const list = await getDepartures(stop);
-        showDepartures(box, list);
+        if (stop.sl) showDepartures(box, await getDepartures(stop));
+        else {
+          const { list, fetched } = await getTimetable(stop);
+          showDepartures(box, list, fetched);
+        }
       } catch (error) {
         box.replaceChildren();
-        el('p', error.busy
-          ? 'SL:s tjänst är upptagen just nu. Appen försöker igen om en halv minut.'
+        el('p', error.expired ? 'Den sparade tidtabellen är för gammal. Öppna appen igen när du har täckning.' : error.busy
+          ? 'SL:s tjänst är upptagen just nu. Appen försöker igen om en minut.'
           : 'Kunde inte hämta avgångar. Kontrollera täckningen och öppna rutan igen.', box);
       }
       if (marker.isPopupOpen()) marker.getPopup().update();
     };
-    if (stop.sl) {
-      el('p', 'Hämtar avgångar …', box);
-      load();
-      timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH);
-    } else {
-      el('p', 'Avgångstider finns bara för SL-trafiken än så länge.', box);
-    }
+    el('p', 'Hämtar avgångar …', box);
+    load();
+    timer = setInterval(() => { if (!document.hidden) load(); }, REFRESH);
     marker.getPopup().update();
   });
   marker.on('popupclose remove', () => clearInterval(timer));
