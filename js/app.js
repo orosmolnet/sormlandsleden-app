@@ -245,7 +245,7 @@ const DENIED = `Webbläsaren får inte se din plats. ${
   /iPhone|iPad/.test(navigator.userAgent)
     ? 'Öppna Inställningar → Integritet och säkerhet → Platstjänster, välj Safari-webbplatser (eller din webbläsare) och ”När appen används”.'
     : 'Tryck på symbolen till vänster om adressen och tillåt Plats.'
-} Ladda sedan om sidan.`;
+} Tryck sedan på positionsknappen igen.`;
 
 function describe() {
   if (problem === 'denied') return ['denied', DENIED];
@@ -427,4 +427,12 @@ loadTimetable().catch(() => {});
 try {
   const permission = await navigator.permissions.query({ name: 'geolocation' });
   if (permission.state === 'granted') $('locate').click();
+  // Ändrar man tillåtelsen medan appen är öppen ska felet försvinna av sig självt.
+  permission.addEventListener('change', () => {
+    if (problem !== 'denied' || permission.state === 'denied') return;
+    problem = null;
+    if (permission.state === 'granted') watch();
+    else if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } // man får frågan igen vid nästa tryck
+    render();
+  });
 } catch { /* äldre webbläsare: knappen fungerar ändå */ }

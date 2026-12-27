@@ -1,6 +1,6 @@
 // Sparar appen och ledens linje i mobilen så att de fungerar utan täckning.
 // Bakgrundskartan sparas etapp för etapp när man ber om det, se js/savemap.js.
-const CACHE = 'etapp-1-v12';
+const CACHE = 'etapp-1-v13';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon.png', 'data/etapper.json',
   'js/app.js', 'js/geo.js', 'js/status.js', 'js/places.js', 'js/stops.js', 'js/departures.js', 'js/timetable.js', 'js/cache.js', 'js/services.js',
