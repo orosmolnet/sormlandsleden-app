@@ -1,0 +1,13 @@
+{
+  "name": "Etapp 1 – vandra med karta",
+  "short_name": "Etapp 1",
+  "lang": "sv",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#17603a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
