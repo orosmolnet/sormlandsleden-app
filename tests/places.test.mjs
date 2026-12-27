@@ -22,6 +22,17 @@ test('tar inte med busskurer, fontäner eller vatten som inte går att dricka', 
 test('tar inte med platser där det är förbjudet eller privat', () => {
   assert.deepEqual(kinds(node(1, { leisure: 'firepit', description: "using this fire pit is against the area's regulations" }), node(2, { leisure: 'firepit', access: 'private' })), []);
 });
+test('ett skydd utan angiven sort tas med, men inte om det är en byggnad', () => {
+  const r = pickPlaces([node(1, { amenity: 'shelter' }), node(2, { amenity: 'shelter', name: 'Skutans vindskydd' }, 59.002), node(3, { amenity: 'shelter', building: 'yes' }, 59.008)], line);
+  assert.deepEqual(r.map((p) => p.info), [[], ['Oklart vilken sorts skydd det är.']]);
+});
+test('skiljer på kran, källa och källa med okänt vatten', () => {
+  const water = (tags) => pickPlaces([node(1, tags)], line)[0].water;
+  assert.equal(water({ man_made: 'water_tap', drinking_water: 'yes' }), 'tap');
+  assert.equal(water({ natural: 'spring', drinking_water: 'yes' }), 'spring');
+  assert.equal(water({ natural: 'spring' }), 'unknown');
+  assert.equal(water({ amenity: 'toilets', drinking_water: 'yes' }), 'other');
+});
 test('högst 300 m från leden', () => assert.deepEqual(kinds(node(1, { amenity: 'bbq' }, 59.005, 18.0051), node(2, { amenity: 'bbq' }, 59.005, 18.0054)), ['fire']));
 test('två eldstäder intill varandra blir en, och den med namn behålls', () => {
   const r = pickPlaces([node(1, { leisure: 'firepit' }), node(2, { tourism: 'picnic_site', fireplace: 'yes', name: 'Skogshyddan' }, 59.0051)], line);
@@ -37,7 +48,7 @@ test('egna noteringar kommer först', () => assert.deepEqual(pickPlaces([node(1,
 test('fakta från en dubblett följer med', () => assert.deepEqual(pickPlaces([node(1, { leisure: 'firepit' }), node(2, { amenity: 'bbq', fuel: 'charcoal' })], line)[0].info, ['Grill för kol.']));
 
 test('etapp 1 har kranen, Sandakällan och eldstäder, men inte den förbjudna', () => {
-  const { places } = JSON.parse(readFileSync(new URL('../data/etapp-1-platser.json', import.meta.url)));
+  const { places } = JSON.parse(readFileSync(new URL('../data/etapper.json', import.meta.url))).stages.find((s) => s.ref === '1');
   const ids = places.map((p) => p.id);
   assert.ok(ids.includes('node/9952607410') && ids.includes('node/652065750'));
   assert.ok(places.some((p) => p.kind === 'fire'));

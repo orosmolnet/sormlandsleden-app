@@ -1,45 +1,53 @@
 import { measure, locate, progress, slice } from './geo.js';
-import { assess } from './status.js';
+import { assess, OFF_TRAIL } from './status.js';
 import { addPlaces } from './places.js';
 
 const L = window.L;
 const $ = (id) => document.getElementById(id);
-const STORAGE_KEY = 'etapp-1';
+const LAST_STAGE = 'senaste-etapp';
 const FORGET_AFTER = 10 * 60 * 1000; // efter en lång paus säger förra platsen inget om var man är nu
 
 // Först av allt, så att appen sparas i mobilen även om något annat strular.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
-async function loadTrail() {
+async function loadStages() {
   try {
-    const response = await fetch('data/etapp-1.json');
+    const response = await fetch('data/etapper.json');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return await response.json();
+    return (await response.json()).stages;
   } catch (error) {
     $('status').textContent = 'Leden kunde inte laddas. Kontrollera täckningen och försök igen.';
     $('status').classList.add('warning');
     $('announce').textContent = $('status').textContent;
     $('locate').textContent = 'Försök igen';
     $('locate').addEventListener('click', () => location.reload());
-    $('reverse').disabled = true;
+    $('reverse').disabled = $('stage').disabled = true;
     throw error;
   }
 }
-const trail = await loadTrail();
-const { points } = trail;
-const cum = measure(points);
-const total = cum.at(-1);
-
-// --- Val som sparas i mobilen ---
-const settings = { startAlong: null, reversed: false };
-try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  if (saved?.startAlong >= 0 && saved.startAlong <= total) settings.startAlong = saved.startAlong;
-  settings.reversed = saved?.reversed === true;
-} catch { /* privat läge eller trasig data: börja om med standardvalen */ }
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* fungerar ändå, men minns inte */ }
+const stages = await loadStages();
+for (const s of stages) {
+  s.cum = measure(s.points);
+  s.total = s.cum.at(-1);
 }
+
+// Den valda etappen. Sätts av selectStage.
+let trail; let points; let cum; let total;
+
+// --- Val som sparas i mobilen, ett par per etapp ---
+let settings = { startAlong: null, reversed: false };
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; /* privat läge eller trasig data */ }
+}
+function store(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* fungerar ändå, men minns inte */ }
+}
+function loadSettings() {
+  const saved = load(`etapp-${trail.ref}`);
+  const valid = typeof saved?.startAlong === 'number' && saved.startAlong >= 0 && saved.startAlong <= total;
+  settings = { startAlong: valid ? saved.startAlong : null, reversed: saved?.reversed === true };
+}
+const save = () => store(`etapp-${trail.ref}`, settings);
 
 // --- Karta ---
 const map = L.map('map', { zoomControl: false });
@@ -49,20 +57,37 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
 }).addTo(map);
-L.polyline(points, { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(map);
-const line = L.polyline(points, { color: '#c2410c', weight: 5, interactive: false }).addTo(map);
+// Hela leden som tunna linjer under den valda etappen. Tryck på en för att välja den.
+map.createPane('others').style.zIndex = 390;
+const others = L.canvas({ pane: 'others', tolerance: 12 });
+for (const s of stages) {
+  L.polyline(s.points, { renderer: others, pane: 'others', color: '#c2410c', weight: 3, opacity: 0.6 }).addTo(map).bindPopup(() => {
+    const box = document.createElement('div');
+    box.appendChild(document.createElement('strong')).textContent = `Etapp ${s.ref}`;
+    box.appendChild(document.createElement('p')).textContent = `${s.from} → ${s.to}, ${km(s.total)}`;
+    if (s !== trail) {
+      const button = box.appendChild(document.createElement('button'));
+      button.type = 'button';
+      button.textContent = 'Välj etappen';
+      button.addEventListener('click', () => { map.closePopup(); selectStage(s.ref); });
+    }
+    return box;
+  });
+}
+const casing = L.polyline([], { color: '#fff', weight: 9, opacity: 0.9, interactive: false }).addTo(map);
+const line = L.polyline([], { color: '#c2410c', weight: 5, interactive: false }).addTo(map);
 const walkedLine = L.polyline([], { color: '#17603a', weight: 7, interactive: false }).addTo(map);
-map.fitBounds(line.getBounds(), { padding: [24, 24] });
+const placesLayer = L.layerGroup().addTo(map);
 
 const endMarker = (point) => L.circleMarker(point, { radius: 7, color: '#1c241f', weight: 3, fillColor: '#fff', fillOpacity: 1, interactive: false })
   .bindTooltip('', { permanent: true, direction: 'top', offset: [0, -6] }).addTo(map);
-const firstEnd = endMarker(points[0]);
-const lastEnd = endMarker(points.at(-1));
+const firstEnd = endMarker([59, 17]);
+const lastEnd = endMarker([59, 17]);
 // Egen nivå ovanför ikonerna, så att en eldstad aldrig döljer den blå pricken.
 map.createPane('me').style.zIndex = 620;
 map.getPane('me').style.pointerEvents = 'none';
-const accuracyCircle = L.circle(points[0], { radius: 0, color: '#1d4ed8', weight: 1, fillOpacity: 0.12, interactive: false });
-const me = L.circleMarker(points[0], { pane: 'me', radius: 9, color: '#fff', weight: 3, fillColor: '#1d4ed8', fillOpacity: 1, interactive: false });
+const accuracyCircle = L.circle([59, 17], { radius: 0, color: '#1d4ed8', weight: 1, fillOpacity: 0.12, interactive: false });
+const me = L.circleMarker([59, 17], { pane: 'me', radius: 9, color: '#fff', weight: 3, fillColor: '#1d4ed8', fillOpacity: 1, interactive: false });
 
 // --- Position ---
 let fix = null; // senaste positionen från mobilen
@@ -73,6 +98,7 @@ let watchId = null;
 let refreshing = false;
 let follow = false;
 let zoomToMe = false;
+let nearest = null; // en annan etapp som ligger närmare
 let lastKind = '';
 
 // Är man nära leden visas platsen på nära håll, annars både platsen och hela leden.
@@ -81,23 +107,38 @@ function showMe() {
   else map.setView(fix.pos, Math.max(map.getZoom(), 15));
 }
 
+// Räknar ut var på den valda etappen man är. Körs för varje ny position och när man byter etapp.
+function placeOnTrail() {
+  const prev = fix.time - alongTime < FORGET_AFTER ? along : null;
+  const hit = locate(points, cum, fix.pos, prev);
+  fix.offset = hit.offset;
+  if (assess({ ...fix, ageMs: Date.now() - fix.time }) === 'ok') {
+    along = hit.along;
+    alongTime = fix.time;
+  }
+  nearest = null;
+  if (hit.offset > OFF_TRAIL) {
+    for (const s of stages) {
+      const { offset } = locate(s.points, s.cum, fix.pos);
+      if (!nearest || offset < nearest.offset) nearest = { ref: s.ref, offset };
+    }
+    // Föreslå bara ett byte om det gör tydlig skillnad.
+    if (nearest.ref === trail.ref || nearest.offset > hit.offset - 100) nearest = null;
+  }
+}
+
 function onPosition({ coords, timestamp }) {
   // Mobilen kan skicka en sparad position. Därför gäller dess egen tid, inte tiden vi fick den.
   const now = Math.min(Date.now(), timestamp);
   if (fix && now < fix.time) return;
   problem = null;
-  const prev = now - alongTime < FORGET_AFTER ? along : null;
   const pos = [coords.latitude, coords.longitude];
-  const hit = locate(points, cum, pos, prev);
-  fix = { pos, accuracy: coords.accuracy, offset: hit.offset, time: now };
-  if (assess({ ...fix, ageMs: Date.now() - now }) === 'ok') {
-    along = hit.along;
-    alongTime = now;
-  }
+  fix = { pos, accuracy: coords.accuracy, offset: 0, time: now };
+  placeOnTrail();
   me.setLatLng(pos).addTo(map);
   accuracyCircle.setLatLng(pos).setRadius(coords.accuracy).addTo(map);
   if (zoomToMe) showMe();
-  else if (follow && hit.offset <= 1000) map.panTo(pos); // behåll zoomen som användaren valt
+  else if (follow && fix.offset <= 1000) map.panTo(pos); // behåll zoomen som användaren valt
   zoomToMe = false;
   render();
 }
@@ -132,15 +173,22 @@ const km = (m) => `${(m / 1000).toLocaleString('sv-SE', { minimumFractionDigits:
 const metres = (m) => (m < 1000 ? `${Math.round(m)} m` : km(m));
 const age = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60000)} min`);
 
+// Sidan körs i webbläsaren, så det är webbläsaren som måste få tillåtelsen.
+const DENIED = `Webbläsaren får inte se din plats. ${
+  /iPhone|iPad/.test(navigator.userAgent)
+    ? 'Öppna Inställningar → Integritet och säkerhet → Platstjänster, välj Safari-webbplatser (eller din webbläsare) och ”När appen används”.'
+    : 'Tryck på symbolen till vänster om adressen och tillåt Plats.'
+} Ladda sedan om sidan.`;
+
 function describe() {
-  if (problem === 'denied') return ['denied', 'Appen får inte se din plats. Tillåt platsåtkomst för webbläsaren i mobilens inställningar och försök igen.'];
+  if (problem === 'denied') return ['denied', DENIED];
   if (fix) {
     const ageMs = Date.now() - fix.time;
     const kind = assess({ ...fix, ageMs });
     const gps = `GPS ±${Math.round(fix.accuracy)} m`;
     return [kind, {
-      ok: `Du är på leden. ${gps}`,
-      off: `Du är ${metres(fix.offset)} från leden. ${gps}`,
+      ok: `Du är på etapp ${trail.ref}. ${gps}`,
+      off: `Du är ${metres(fix.offset)} från etapp ${trail.ref}. ${gps}`,
       inaccurate: fix.accuracy > 1000
         ? 'Mobilen ger bara en ungefärlig plats. Slå på ”Exakt plats” för webbläsaren i mobilens inställningar.'
         : `Osäker position (±${metres(fix.accuracy)}). Vänta en stund, gärna där himlen är fri.`,
@@ -168,10 +216,15 @@ function render() {
     $('walked').textContent = km(walked);
     $('remaining').textContent = km(remaining);
     walkedLine.setLatLngs(walked > 0 ? slice(points, cum, Math.min(startAlong, along), Math.max(startAlong, along)) : []);
+  } else {
+    $('walked').textContent = $('remaining').textContent = '–';
+    walkedLine.setLatLngs([]);
   }
   $('numbers').classList.toggle('frozen', along != null && kind !== 'ok');
 
-  $('route').textContent = reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`;
+  $('route').textContent = `${reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`}, ${km(total)}`;
+  $('nearest').hidden = kind !== 'off' || !nearest;
+  if (nearest) $('nearest').textContent = `Byt till etapp ${nearest.ref} (${metres(nearest.offset)} bort)`;
   firstEnd.setTooltipContent(reversed ? 'Mål' : 'Start');
   lastEnd.setTooltipContent(reversed ? 'Start' : 'Mål');
   $('start').textContent = settings.startAlong == null ? 'Börja här' : 'Räkna hela etappen';
@@ -213,8 +266,6 @@ document.addEventListener('visibilitychange', () => {
   else { watch(); render(); }
 });
 
-render();
-
 // Hur långt är det till en eldstad eller vatten?
 function where({ along: target, offset }) {
   const aside = offset > 20 ? `, ${offset} m från leden` : '';
@@ -223,10 +274,35 @@ function where({ along: target, offset }) {
   if (Math.abs(ahead) < 50) return `Här${aside}`;
   return `${metres(Math.abs(ahead))} ${ahead > 0 ? 'framåt' : 'bakåt'} längs leden${aside}`;
 }
-try {
-  const { places } = await (await fetch('data/etapp-1-platser.json')).json();
-  addPlaces(map, places, where);
-} catch { /* kartan och positionen fungerar även utan ikonerna */ }
+
+// --- Byta etapp ---
+function selectStage(ref) {
+  trail = stages.find((s) => s.ref === ref) ?? stages[0];
+  ({ points, cum, total } = trail);
+  along = null;
+  alongTime = 0;
+  follow = false;
+  loadSettings();
+  store(LAST_STAGE, trail.ref);
+  $('stage').value = trail.ref;
+  $('note').hidden = !trail.officialKm;
+  if (trail.officialKm) {
+    $('note').textContent = `Osäker sträckning: linjen är ${km(total)}, men föreningen anger ${trail.officialKm.toLocaleString('sv-SE')} km. Följ markeringarna.`;
+  }
+  casing.setLatLngs(points);
+  line.setLatLngs(points);
+  firstEnd.setLatLng(points[0]);
+  lastEnd.setLatLng(points.at(-1));
+  map.fitBounds(line.getBounds(), { padding: [24, 24] }); // före ikonerna, som behöver en färdig kartvy
+  placesLayer.clearLayers();
+  addPlaces(placesLayer, trail.places, where);
+  if (fix) placeOnTrail();
+  render();
+}
+for (const s of stages) $('stage').add(new Option(`${s.ref}. ${s.from} → ${s.to}`, s.ref));
+$('stage').addEventListener('change', (event) => selectStage(event.target.value));
+$('nearest').addEventListener('click', () => { selectStage(nearest.ref); $('locate').click(); });
+selectStage(load(LAST_STAGE));
 
 // Har man redan gett tillåtelse behöver man inte trycka på knappen igen.
 try {

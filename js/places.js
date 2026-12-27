@@ -8,16 +8,23 @@ const KINDS = {
 };
 
 function advice(place) {
-  if (place.kind === 'fire') return 'Kontrollera eldningsförbud och reservatets regler innan du eldar.';
-  if (place.kind === 'water') return place.spring ? 'Källvatten. Kvaliteten är inte garanterad, så koka om du är osäker.' : 'Kran med dricksvatten. Kan vara avstängd på vintern.';
+  if (place.kind === 'fire') return 'Kontrollera eldningsförbud och lokala regler innan du eldar.';
+  if (place.kind === 'water') {
+    return {
+      tap: 'Kran med dricksvatten. Kan vara avstängd på vintern.',
+      spring: 'Källvatten. Kvaliteten är inte garanterad, så koka om du är osäker.',
+      unknown: 'Källa. Det är okänt om vattnet går att dricka, så koka eller rena det.',
+      other: 'Dricksvatten enligt OpenStreetMap.',
+    }[place.water];
+  }
   return '';
 }
 
 // Bara enheter med mus får en ruta vid hovring. På mobilen gäller tryck.
 const canHover = window.matchMedia('(hover: hover)').matches;
 
-/** where(place) ger texten om hur långt det är dit, räknat när rutan öppnas. */
-export function addPlaces(map, places, where) {
+/** Ritar platserna i lagret. where(place) ger texten om hur långt det är dit, räknat när rutan öppnas. */
+export function addPlaces(layer, places, where) {
   for (const place of places) {
     const { title, svg } = KINDS[place.kind];
     const label = place.name ? `${title}: ${place.name}` : title;
@@ -28,7 +35,7 @@ export function addPlaces(map, places, where) {
         popupAnchor: [0, -14],
         html: `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`,
       }),
-    }).addTo(map);
+    }).addTo(layer);
     marker.getElement().setAttribute('aria-label', label);
     const content = () => {
       // textContent i stället för HTML: namnen kommer från en öppen databas som vem som helst kan ändra.

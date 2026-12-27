@@ -8,15 +8,23 @@ const FORBIDDEN = /against .*(regulation|rule)|not allowed|prohibited|förbjud/i
 function kindsOf(t) {
   if (['private', 'no'].includes(t.access) || FORBIDDEN.test(`${t.description ?? ''} ${t.note ?? ''}`)) return [];
   const kinds = [];
-  if (t.amenity === 'shelter' && ['lean_to', 'weather_shelter', 'basic_hut'].includes(t.shelter_type)) kinds.push('shelter');
+  if (t.amenity === 'shelter' && (['lean_to', 'weather_shelter', 'basic_hut'].includes(t.shelter_type) || (!t.shelter_type && !t.building))) kinds.push('shelter');
   if (t.leisure === 'firepit' || t.amenity === 'bbq' || t.fireplace === 'yes' || t.openfire === 'yes') kinds.push('fire');
   // En kran måste vara märkt som dricksvatten. En källa tas med om inget säger emot.
   if (t.drinking_water !== 'no' && (t.amenity === 'drinking_water' || t.drinking_water === 'yes' || t.natural === 'spring')) kinds.push('water');
   return kinds;
 }
 
+const isUnclearShelter = (t) => t.amenity === 'shelter' && !t.shelter_type && !/vindskydd/i.test(`${t.name ?? ''} ${t.description ?? ''}`);
+
+function waterOf(t) {
+  if (t.natural === 'spring') return t.drinking_water === 'yes' ? 'spring' : 'unknown';
+  return t.man_made === 'water_tap' || t.amenity === 'drinking_water' ? 'tap' : 'other';
+}
+
 function factsOf(t) {
   return [
+    isUnclearShelter(t) && 'Oklart vilken sorts skydd det är.',
     t.covered === 'yes' && 'Under tak.',
     t.fuel === 'charcoal' && 'Grill för kol.',
     t.wood_provided === 'no' && 'Ta med eget bränsle.',
@@ -39,7 +47,7 @@ export function pickPlaces(elements, points, notes = {}) {
       places.push({
         id, kind, name: e.tags.name ?? null, pos,
         along: Math.round(along), offset: Math.round(offset),
-        spring: e.tags.natural === 'spring', info,
+        ...(kind === 'water' && { water: waterOf(e.tags) }), info,
       });
     }
   }

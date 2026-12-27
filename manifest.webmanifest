@@ -1,6 +1,6 @@
 {
-  "name": "Etapp 1 – vandra med karta",
-  "short_name": "Etapp 1",
+  "name": "Etappkartan – vandra Sörmlandsleden",
+  "short_name": "Etappkartan",
   "lang": "sv",
   "start_url": "./",
   "display": "standalone",

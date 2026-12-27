@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://tile.openstreetmap.org">
-  <title>Etapp 1 – vandra med karta</title>
-  <meta name="description" content="Se var på Sörmlandsledens etapp 1 du är och hur långt du har kvar.">
+  <title>Etappkartan – vandra Sörmlandsleden</title>
+  <meta name="description" content="Se var på Sörmlandsleden du är och hur långt du har kvar. Inofficiell karta.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.png">
@@ -16,16 +16,21 @@
   <script src="js/app.js" type="module"></script>
 </head>
 <body>
-  <div id="map" role="region" aria-label="Karta över etapp 1"></div>
+  <div id="map" role="region" aria-label="Karta över leden"></div>
   <main>
-    <h1>Etapp 1 <span id="route">Björkhagen → Skogshyddan</span></h1>
+    <h1 class="visually-hidden">Etappkartan för Sörmlandsleden</h1>
+    <label for="stage">Etapp</label>
+    <select id="stage"></select>
+    <p id="route"></p>
     <dl id="numbers">
       <div><dt>Gått</dt><dd id="walked">–</dd></div>
       <div><dt>Kvar</dt><dd id="remaining">–</dd></div>
     </dl>
     <p id="status">Tryck på knappen för att se var på leden du är.</p>
     <p id="announce" class="visually-hidden" role="status"></p>
+    <p id="note" hidden></p>
     <div class="buttons">
+      <button id="nearest" type="button" hidden></button>
       <button id="locate" class="primary" type="button">Visa min position</button>
       <button id="start" type="button" disabled>Börja här</button>
       <button id="reverse" type="button">Byt riktning</button>

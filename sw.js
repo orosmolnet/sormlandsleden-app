@@ -1,8 +1,8 @@
 // Sparar appen och ledens linje i mobilen så att de fungerar utan täckning.
 // Bakgrundskartan sparas inte: OpenStreetMaps kartserver tillåter inte offline-användning.
-const CACHE = 'etapp-1-v5';
+const CACHE = 'etapp-1-v6';
 const FILES = [
-  './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon.png', 'data/etapp-1.json', 'data/etapp-1-platser.json',
+  './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon.png', 'data/etapper.json',
   'js/app.js', 'js/geo.js', 'js/status.js', 'js/places.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
 ];
 

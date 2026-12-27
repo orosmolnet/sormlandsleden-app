@@ -1,0 +1,150 @@
+// Lägger bitarna från OpenStreetMap som ett pussel till en enda linje från start till mål.
+// Bitarna kan ligga i fel ordning, vara vända, ha avstickare eller sakna en länk emellan.
+import { distance, measure } from '../js/geo.js';
+
+const key = (p) => `${p[0]},${p[1]}`;
+const lengthOf = (g) => measure(g).at(-1);
+
+/** Dela bitar där en annan bit börjar eller slutar, så att alla möten hamnar i en ände. */
+function splitWays(ways) {
+  const ends = new Set(ways.flatMap((g) => [key(g[0]), key(g.at(-1))]));
+  return ways.flatMap((g) => {
+    const parts = [];
+    let from = 0;
+    for (let i = 1; i < g.length; i++) {
+      if (i === g.length - 1 || ends.has(key(g[i]))) {
+        parts.push(g.slice(from, i + 1));
+        from = i;
+      }
+    }
+    return parts;
+  });
+}
+
+const degrees = (edges) => {
+  const d = new Map();
+  for (const e of edges) for (const k of [e.a, e.b]) d.set(k, (d.get(k) ?? 0) + 1);
+  return d;
+};
+
+function componentOf(edges, start) {
+  const seen = new Set([start]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const e of edges) if (seen.has(e.a) !== seen.has(e.b)) { seen.add(e.a).add(e.b); grew = true; }
+  }
+  return seen;
+}
+
+/** Bind ihop lösa delar med den kortaste länken, och kom ihåg att länken är en lucka. */
+function bridge(edges, pos) {
+  for (;;) {
+    const first = componentOf(edges, edges[0].a);
+    const deg = degrees(edges);
+    const all = [...deg.keys()];
+    const outside = all.filter((k) => !first.has(k));
+    if (!outside.length) return;
+    let best = null;
+    for (const a of first) for (const b of outside) {
+      // Hellre mellan två lösa ändar än mitt på en bit.
+      const cost = distance(pos.get(a), pos.get(b)) + (deg.get(a) % 2 ? 0 : 200) + (deg.get(b) % 2 ? 0 : 200);
+      if (!best || cost < best.cost) best = { a, b, cost };
+    }
+    const g = [pos.get(best.a), pos.get(best.b)];
+    edges.push({ a: best.a, b: best.b, g, length: lengthOf(g), gap: true });
+  }
+}
+
+function shortestPath(edges, from, to) {
+  const best = new Map([[from, { cost: 0, path: [] }]]);
+  const queue = new Set([from]);
+  while (queue.size) {
+    const k = [...queue].reduce((x, y) => (best.get(y).cost < best.get(x).cost ? y : x));
+    queue.delete(k);
+    if (k === to) return best.get(k);
+    for (const e of edges) {
+      const next = e.a === k ? e.b : e.b === k ? e.a : null;
+      if (next == null) continue;
+      const cost = best.get(k).cost + e.length;
+      if (cost < (best.get(next)?.cost ?? Infinity)) {
+        best.set(next, { cost, path: [...best.get(k).path, e] });
+        queue.add(next);
+      }
+    }
+  }
+  return null;
+}
+
+/** Går alla bitar exakt en gång (Hierholzers algoritm för en eulerväg). */
+function trail(edges, start) {
+  const left = new Set(edges);
+  const walk = (from) => {
+    const out = [];
+    for (let k = from; ;) {
+      const e = [...left].find((x) => x.a === k || x.b === k);
+      if (!e) return out;
+      left.delete(e);
+      const forward = e.a === k;
+      out.push({ e, from: k, g: forward ? e.g : e.g.toReversed() });
+      k = forward ? e.b : e.a;
+    }
+  };
+  const steps = walk(start);
+  for (let i = 0; i < steps.length; i++) {
+    const detour = walk(steps[i].from);
+    if (detour.length) { steps.splice(i, 0, ...detour); i--; }
+  }
+  return { steps, complete: left.size === 0 };
+}
+
+/**
+ * ways: listor av [lat, lon]. startNear: ungefärlig startpunkt.
+ * Ger { points, gaps: [[från, till] i meter], dropped: borttagna avstickare i meter }.
+ */
+export function buildRoute(ways, startNear) {
+  const pos = new Map();
+  let edges = splitWays(ways).map((g) => {
+    const e = { a: key(g[0]), b: key(g.at(-1)), g, length: lengthOf(g) };
+    pos.set(e.a, g[0]).set(e.b, g.at(-1));
+    return e;
+  });
+  // En lös ring bredvid leden, till exempel runt en rastplats, hör inte till vandringen.
+  const deg = degrees(edges);
+  const isRing = (e) => [...componentOf(edges, e.a)].every((k) => deg.get(k) % 2 === 0);
+  const open = edges.filter((e) => !isRing(e));
+  if (open.length) edges = open;
+  bridge(edges, pos);
+
+  // En linje har exakt två lösa ändar, en slinga ingen. Finns det fler är resten avstickare:
+  // ta bort så lite som möjligt tills två ändar återstår.
+  let dropped = 0;
+  const odd = () => [...degrees(edges)].filter(([, d]) => d % 2).map(([k]) => k);
+  while (odd().length > 2) {
+    const ends = odd();
+    let best = null;
+    for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
+      const s = shortestPath(edges, ends[i], ends[j]);
+      const rest = edges.filter((e) => !s.path.includes(e));
+      if (!rest.length || componentOf(rest, rest[0].a).size !== degrees(rest).size) continue;
+      if (!best || s.cost < best.cost) best = { ...s, rest };
+    }
+    if (!best) throw new Error('Kan inte lägga bitarna till en linje');
+    dropped += best.cost;
+    edges = best.rest;
+  }
+
+  const candidates = odd().length ? odd() : [...degrees(edges).keys()];
+  const start = candidates.reduce((x, y) => (distance(pos.get(y), startNear) < distance(pos.get(x), startNear) ? y : x));
+  const { steps, complete } = trail(edges, start);
+  if (!complete) throw new Error('Alla bitar kom inte med');
+
+  const points = [steps[0].g[0]];
+  const gaps = [];
+  let along = 0;
+  for (const { e, g } of steps) {
+    points.push(...g.slice(1));
+    if (e.gap) gaps.push([along, along + e.length]);
+    along += e.length;
+  }
+  return { points, gaps, dropped };
+}
