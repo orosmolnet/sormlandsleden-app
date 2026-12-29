@@ -1,15 +1,15 @@
-// Panelen under kartan. På stående mobil är den infälld till en låg rad, så att kartan får plats.
-const SWIPE = 24; // pixlar. Mindre än så räknas som ett tryck.
+// The panel below the map. On a phone in portrait it is folded to a low bar, to leave room for the map.
+const SWIPE = 24; // pixels. Anything less counts as a tap.
 export const WARNINGS = ['denied', 'unavailable', 'off', 'inaccurate', 'stale'];
 
-/** Vad som står i raden när resten är infällt. */
+/** What the bar says while the rest is folded. */
 export function barText({ kind, text, walked, remaining, length }) {
   if (WARNINGS.includes(kind)) return { text, warning: true };
   if (kind === 'waiting') return { text, warning: false };
   return { text: walked == null ? length : `Gått ${walked} · Kvar ${remaining}`, warning: false };
 }
 
-/** true = fäll ut, false = fäll in, null = inget svep. */
+/** true = unfold, false = fold, null = not a swipe. */
 export function swipe(from, to, sideways = 0) {
   const moved = Math.abs(to - from);
   return moved < SWIPE || moved < Math.abs(sideways) ? null : to < from;
@@ -31,24 +31,24 @@ export function createPanel({ panel, toggle, open, onChange }) {
   toggle.addEventListener('pointerdown', (event) => {
     from = event.clientY;
     swiped = false;
-    toggle.setPointerCapture(event.pointerId); // så att svepet räknas även när det slutar utanför raden
+    toggle.setPointerCapture(event.pointerId); // so that the swipe counts even if it ends outside the bar
   });
   toggle.addEventListener('pointerup', (event) => {
     const wanted = from == null ? null : swipe(from, event.clientY);
     from = null;
     if (wanted == null) return;
-    swiped = true; // efter ett svep kan det också komma ett klick, som inte ska fälla tillbaka
+    swiped = true; // a click may follow a swipe, and must not undo it
     set(wanted);
   });
   toggle.addEventListener('pointercancel', () => { from = null; });
   toggle.addEventListener('click', (event) => {
-    if (swiped && event.detail > 0) { swiped = false; return; } // detail 0 = tangentbord
+    if (swiped && event.detail > 0) { swiped = false; return; } // detail 0 = keyboard
     set(!open);
   });
-  // Svep var som helst på panelen. Raden med toggle sköter sig själv ovan.
+  // Swipes anywhere on the panel. The bar with the toggle is handled above.
   let touch = null;
   panel.addEventListener('touchstart', (event) => {
-    // Är listan rullad betyder ett svep neråt att man vill rulla tillbaka.
+    // If the list is scrolled, a downward swipe means scrolling back.
     const usable = event.touches.length === 1 && panel.scrollTop <= 0 && !toggle.contains(event.target);
     touch = usable ? event.touches[0] : null;
   }, { passive: true });

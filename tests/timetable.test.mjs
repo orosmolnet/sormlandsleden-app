@@ -4,7 +4,7 @@ import { buildTimetable, parseRow } from '../scripts/timetable.mjs';
 import { nextDepartures, isValid } from '../js/timetable.js';
 import { dayLabel, matchSite } from '../js/departures.js';
 
-// En liten tidtabell i GTFS-format. 28 dec 2026 är en måndag.
+// A small timetable in GTFS format. 28 Dec 2026 is a Monday.
 const gtfs = {
   stops: [
     { stop_id: 'flen', stop_name: 'Flen station', stop_lat: '59.0570', stop_lon: '16.5880' },
@@ -49,39 +49,39 @@ const built = () => buildTimetable({ stops: [station, busStop, village], table, 
 const at = async (stop, date, minutes) => nextDepartures(await built(), stop, { date, minutes });
 const short = (list) => list.map((d) => `${d.day} ${d.time} ${d.text}`.trim());
 
-test('stationen visar tåg och busshållplatsen bussar, fast de har samma nummer', async () => {
+test('the station shows trains and the bus stop buses, although they share a number', async () => {
   assert.deepEqual(short(await at(station, '2026-12-28', 480)).slice(0, 1), ['08:10 Mälartåg 2168 mot Västerås']);
   assert.deepEqual(short(await at(busStop, '2026-12-28', 420)).slice(0, 1), ['07:30 Buss 430 mot Eskilstuna']);
 });
-test('saknas mål används turens sista hållplats', async () => assert.match((await at(village, '2026-12-28', 0))[0].text, /mot Eskilstuna$/));
-test('undantag gäller: ingen tur på tisdag, nästa är på onsdag', async () => {
+test('without a destination, the last stop of the trip is used', async () => assert.match((await at(village, '2026-12-28', 0))[0].text, /mot Eskilstuna$/));
+test('exceptions apply: no trip on Tuesday, the next one is on Wednesday', async () => {
   assert.deepEqual(short(await at(station, '2026-12-28', 500)).slice(0, 1), ['onsdag 30 december 08:10 Mälartåg 2168 mot Västerås']);
 });
-test('tur efter midnatt hör till nästa dygn', async () => {
+test('a trip after midnight belongs to the next day', async () => {
   assert.deepEqual(short(await at(busStop, '2026-12-28', 1400)).slice(0, 1), ['i morgon 00:20 Buss 430 mot Malmköping']);
   assert.deepEqual(short(await at(busStop, '2026-12-29', 5)).slice(0, 1), ['00:20 Buss 430 mot Malmköping']);
 });
-test('tur som måste förbeställas märks', async () => {
+test('a trip that must be booked is marked', async () => {
   const taxi = (await at(busStop, '2026-12-28', 590))[0];
   assert.deepEqual([taxi.time, taxi.book], ['10:00', true]);
 });
-test('där man bara får kliva av, och på ändhållplatsen, visas inget', async () => {
+test('nothing is shown where you can only get off, or at the terminus', async () => {
   const list = short(await at(village, '2026-12-28', 0));
   assert.ok(!list.some((d) => d.includes('10:20') || d.includes('00:40')), list.join('; '));
 });
-test('högst sex, och högst en vecka framåt', async () => {
+test('at most six, and at most a week ahead', async () => {
   const list = await at(station, '2026-12-28', 0);
-  assert.equal(list.length, 4); // mån, ons, tors, fre. Nästa måndag är för långt bort.
+  assert.equal(list.length, 4); // Mon, Wed, Thu, Fri. The next Monday is too far away.
 });
-test('hållplats som inte finns i tidtabellen ger null', async () => assert.equal(await at({ name: 'X', mode: 'bus', pos: [1, 1] }, '2026-12-28', 0), null));
-test('tidtabellen gäller i 30 dagar, sedan är den för gammal', async () => {
+test('a stop missing from the timetable gives null', async () => assert.equal(await at({ name: 'X', mode: 'bus', pos: [1, 1] }, '2026-12-28', 0), null));
+test('the timetable is valid for 30 days, then it is too old', async () => {
   const t = await built();
   assert.deepEqual(['2026-12-26', '2026-12-28', '2027-01-26', '2027-01-27'].map((d) => isValid(t, d)), [false, true, true, false]);
 });
 
-test('rad med citattecken och kommatecken delas rätt', () => assert.deepEqual(parseRow('1,"Flen, station","säg ""hej""",'), ['1', 'Flen, station', 'säg "hej"', '']));
-test('dagens namn', () => assert.deepEqual(['2026-12-28', '2026-12-29', '2026-12-31'].map((d) => dayLabel(d, '2026-12-28')), ['', 'i morgon', 'torsdag 31 december']));
-test('Nyköping C är samma som Nyköping Centralstation', () => {
+test('a row with quotes and commas is split correctly', () => assert.deepEqual(parseRow('1,"Flen, station","säg ""hej""",'), ['1', 'Flen, station', 'säg "hej"', '']));
+test('day names', () => assert.deepEqual(['2026-12-28', '2026-12-29', '2026-12-31'].map((d) => dayLabel(d, '2026-12-28')), ['', 'i morgon', 'torsdag 31 december']));
+test('Nyköping C is the same as Nyköping Centralstation', () => {
   const sites = [{ id: 1, name: 'Tullgatan', lat: 58.755, lon: 16.996 }, { id: 2, name: 'Nyköping Centralstation', lat: 58.7565, lon: 16.996 }];
   assert.equal(matchSite({ name: 'Nyköping C', pos: [58.755, 16.996] }, sites).id, 2);
 });

@@ -1,21 +1,21 @@
-// Visar ikonerna för de valda sorterna och slår ihop dem som ligger tätt till en siffra.
+// Shows the icons of the selected kinds and merges those that are close together into a number.
 import { cluster } from './cluster.js';
 import { el, iconMarker } from './dom.js';
 
 const L = window.L;
-const RADIUS = 28; // ungefär en ikons bredd i pixlar
-const CLOSEST = 18; // längre in än så hjälper det inte att zooma
-const SAME_SPOT = 10; // meter
+const RADIUS = 28; // roughly the width of an icon in pixels
+const CLOSEST = 18; // zooming in further than this does not help
+const SAME_SPOT = 10; // metres
 
-/** onZoom körs när man zoomar in på en siffra. Returnerar { set, show }. */
+/** onZoom runs when zooming in on a number. Returns { set, show }. */
 export function createIcons(map, onZoom) {
   const numbers = L.layerGroup().addTo(map);
-  const lifted = new Set(); // ikoner som egentligen är hopslagna, men vars ruta är öppen
+  const lifted = new Set(); // icons that are really merged, but whose popup is open
   let icons = [];
   let visible = new Set();
-  let groups = []; // { list, number }, där number finns om flera ikoner slagits ihop
+  let groups = []; // { list, number }, where number is set if several icons were merged
 
-  // Ikonen skapas först när den ska synas. Hela leden har över tusen.
+  // The icon is not created until it is about to be shown. The whole trail has over a thousand.
   function markerOf(icon) {
     if (!icon.marker) {
       Object.assign(icon, icon.create());
@@ -33,11 +33,11 @@ export function createIcons(map, onZoom) {
       map.setView(bounds.getCenter(), zoom);
       return;
     }
-    // Zoom kan inte skilja dem åt. Då får man välja i en lista.
+    // Zooming cannot separate them. Let the user pick from a list instead.
     const box = document.createElement('div');
     el('strong', `${group.length} platser här`, box);
     for (const icon of group) {
-      markerOf(icon); // ger också ikonen sitt namn
+      markerOf(icon); // also gives the icon its label
       const button = el('button', icon.label, box);
       button.type = 'button';
       button.addEventListener('click', () => {
@@ -48,7 +48,7 @@ export function createIcons(map, onZoom) {
     number.bindPopup(box, { maxWidth: 260, maxHeight: 260 }).openPopup();
   }
 
-  // Räknar om vilka ikoner som slås ihop. Behövs när zoomen, etappen eller filtret ändras.
+  // Recomputes which icons are merged. Needed when the zoom, stage or filter changes.
   function draw() {
     numbers.clearLayers();
     for (const icon of icons) if (!visible.has(icon.category)) { lifted.delete(icon); icon.marker?.remove(); }
@@ -58,14 +58,14 @@ export function createIcons(map, onZoom) {
     for (const { list } of groups) {
       if (list.length === 1) { lifted.delete(list[0]); continue; }
       for (const icon of list) {
-        // En öppen ruta ska inte försvinna bara för att man zoomar ut.
+        // An open popup should not disappear just because the user zooms out.
         if (icon.marker?.isPopupOpen()) lifted.add(icon);
         else { lifted.delete(icon); icon.marker?.remove(); }
       }
     }
     place();
   }
-  // Lägger ut det som syns i kartan just nu, plus en bit utanför kanten.
+  // Places what is visible on the map right now, plus a margin outside the edge.
   function place() {
     const area = map.getBounds().pad(0.3);
     for (const group of groups) {
@@ -87,7 +87,7 @@ export function createIcons(map, onZoom) {
   map.on('moveend', place);
 
   return {
-    /** Byter ut alla ikoner. Varje ikon är { category, pos, create }, där create ger { label, marker }. */
+    /** Replaces all icons. Each icon is { category, pos, create }, where create returns { label, marker }. */
     set(next) {
       for (const icon of icons) icon.marker?.remove();
       lifted.clear();

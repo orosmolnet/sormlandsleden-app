@@ -1,9 +1,9 @@
-// Små hjälpare för att bygga rutor och ikoner.
+// Small helpers for building popups and icons.
 const L = window.L;
 
 export function el(tag, text, parent) {
   const node = document.createElement(tag);
-  node.textContent = text; // aldrig HTML: texten kommer från öppna databaser
+  node.textContent = text; // never HTML: the text comes from open databases
   parent.appendChild(node);
   return node;
 }
@@ -14,10 +14,10 @@ export function link(text, href, parent) {
   a.rel = 'noopener';
   return a;
 }
-/** En ikon på kartan. html är alltid vår egen kod, aldrig text ur en databas. */
+/** An icon on the map. html is always our own code, never text from a database. */
 export function iconMarker(pos, label, className, html) {
   const marker = L.marker(pos, { icon: L.divIcon({ className: `place ${className}`, iconSize: [44, 44], popupAnchor: [0, -14], html }) });
-  // Elementet skapas på nytt varje gång ikonen läggs på kartan.
+  // The element is created anew each time the icon is added to the map.
   return marker.on('add', () => marker.getElement().setAttribute('aria-label', label));
 }
 export const svgIcon = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;

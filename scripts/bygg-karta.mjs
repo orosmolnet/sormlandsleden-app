@@ -1,6 +1,6 @@
-// Bygger karta/ ur Protomaps dagliga karta, som är gjord av OpenStreetMap-data.
-// Kräver programmet pmtiles (https://github.com/protomaps/go-pmtiles) och "npm ci".
-// Kör: npm run bygg-karta. Ligger pmtiles inte i PATH: PMTILES=/sökväg/till/pmtiles npm run bygg-karta
+// Builds karta/ from Protomaps' daily map, which is made from OpenStreetMap data.
+// Needs the pmtiles program (https://github.com/protomaps/go-pmtiles) and "npm ci".
+// Run: npm run bygg-karta. If pmtiles is not in PATH: PMTILES=/path/to/pmtiles npm run bygg-karta
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { open } from 'node:fs/promises';
@@ -15,7 +15,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const pmtiles = process.env.PMTILES ?? 'pmtiles';
 const { stages } = JSON.parse(readFileSync(join(root, 'data/etapper.json'), 'utf8'));
 
-// Senaste dygnets karta heter efter datum, och bara den senaste veckan finns kvar.
+// Each daily map is named after its date, and only the last week is kept.
 async function newest() {
   for (let back = 0; back < 7; back++) {
     const day = new Date(Date.now() - back * 86400000).toISOString().slice(0, 10);
@@ -29,11 +29,11 @@ const wanted = new Map(stages.map((s) => [s.ref, stageTiles(s.points)]));
 const temp = mkdtempSync(join(tmpdir(), 'karta-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 
-// Området för detaljerna: varje ruta på nivå 14 som någon etapp behöver, som en liten fyrkant.
+// The area for the details: every level 14 tile that some stage needs, as a small square.
 const n = 2 ** DETAIL;
 const lon = (x) => (x / n) * 360 - 180;
 const lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
-const inset = 0.1; // håll oss innanför kanten, annars kommer grannrutorna med
+const inset = 0.1; // stay inside the edge, otherwise the neighbouring tiles are included
 const near = new Set([...wanted.values()].flat().filter((t) => t.startsWith(`${DETAIL}/`)));
 const coordinates = [...near].map((t) => {
   const [, x, y] = t.split('/').map(Number);
@@ -94,7 +94,7 @@ for (const [ref, list] of wanted) {
   index.stages[ref] = { bytes: mine.reduce((sum, t) => sum + size.get(t), 0), tiles: mine.map((t) => number.get(t)) };
 }
 writeFileSync(join(fresh, 'index.json'), JSON.stringify(index));
-// Byt först när allt är klart, så att en halv karta aldrig ersätter en hel.
+// Swap only when everything is done, so that half a map never replaces a whole one.
 const target = join(root, 'karta');
 if (existsSync(target)) rmSync(target, { recursive: true });
 renameSync(fresh, target);

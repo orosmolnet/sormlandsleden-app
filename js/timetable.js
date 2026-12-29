@@ -1,9 +1,9 @@
-// Avgångar ur den sparade tidtabellen, för hållplatser där SL inte har tider.
+// Departures from the saved timetable, for stops where SL has no times.
 import { dayLabel } from './departures.js';
 import { readSaved, save } from './cache.js';
 
 const FILE = 'data/tidtabell.json';
-const DAY = 1440; // minuter
+const DAY = 1440; // minutes
 const AHEAD = 7 * DAY;
 const SHOWN = 6;
 
@@ -13,13 +13,13 @@ const addDays = (date, n) => new Date(utc(date) + n * 86400000).toISOString().sl
 const daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / 86400000);
 const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
-/** Första dagen i filen är gårdagen när den hämtades. Den är med för turer som går efter midnatt. */
+/** The first day in the file is the day before it was downloaded. It is included for trips that run past midnight. */
 export function isValid(table, date) {
   const index = daysBetween(table.from, date);
   return index >= 0 && index < table.days;
 }
 
-/** De sex nästa avgångarna, eller null om hållplatsen saknas. now är { date, minutes } i svensk tid. */
+/** The next six departures, or null if the stop is missing. now is { date, minutes } in Swedish time. */
 export function nextDepartures(table, stop, now) {
   const rows = table.stops[stopKey(stop)];
   if (!rows) return null;
@@ -27,7 +27,7 @@ export function nextDepartures(table, stop, now) {
   const found = [];
   for (const [minutes, line, days, book] of rows) {
     for (let day = Math.max(0, today - 1); day < Math.min(table.days, today + 8); day++) {
-      // days har en bit per dag: bit 0 är första dagen i filen.
+      // days has one bit per day: bit 0 is the first day in the file.
       if (!((days >>> day) & 1)) continue;
       const wait = (day - today) * DAY + minutes - now.minutes;
       if (wait >= 0 && wait < AHEAD) found.push({ wait, minutes, day, line, book: Boolean(book) });
@@ -35,7 +35,7 @@ export function nextDepartures(table, stop, now) {
   }
   return found.sort((a, b) => a.wait - b.wait).slice(0, SHOWN).map(({ minutes, day, line, book }) => {
     const time = clock(minutes % DAY);
-    const date = addDays(table.from, day + Math.floor(minutes / DAY)); // 24:20 är 00:20 dagen efter
+    const date = addDays(table.from, day + Math.floor(minutes / DAY)); // 24:20 is 00:20 the day after
     return { time, planned: time, text: table.lines[line], cancelled: false, day: dayLabel(date, now.date), book };
   });
 }
@@ -55,12 +55,12 @@ async function download() {
 }
 
 let loading = null;
-/** Körs när appen startar, så att tidtabellen finns i mobilen innan täckningen försvinner. */
+/** Runs when the app starts, so that the timetable is on the phone before coverage is lost. */
 export function loadTimetable() {
   loading ??= (async () => {
     const saved = (await readSaved(FILE))?.data;
     const fresh = download();
-    // En sparad tidtabell används direkt. Den nya gäller nästa gång appen öppnas.
+    // A saved timetable is used right away. The new one applies the next time the app is opened.
     if (saved && isValid(saved, swedishNow().date)) { fresh.catch(() => {}); return saved; }
     return fresh;
   })();
@@ -68,7 +68,7 @@ export function loadTimetable() {
   return loading;
 }
 
-/** { list, fetched }. list är null om hållplatsen saknas i tidtabellen. */
+/** { list, fetched }. list is null if the stop is missing from the timetable. */
 export async function getTimetable(stop) {
   const table = await loadTimetable();
   const now = swedishNow();

@@ -1,36 +1,84 @@
-# Etappkartan: Sörmlandsleden i mobilen
+# Etappkartan
 
-En liten webbapp som visar Sörmlandsledens etapper, din position och hur långt du har gått
-och har kvar. Den visar också vindskydd, eldstäder, vatten, mat, övernattning och hållplatser nära
-leden, med avgångstider: live där SL kör, annars enligt tidtabell. Man väljer själv vad som syns på kartan,
-och kan kryssa i vilka etapper man har gått. Kryssen sparas bara i mobilen. Appen är ett privat projekt och har ingen
-koppling till Föreningen Sörmlandsleden.
+A small, mobile-first web app for hiking Sörmlandsleden, a long-distance trail south of Stockholm, Sweden.
+It shows where you are on a stage, how far you have walked and how far is left.
 
-Positionen används bara när appen syns på skärmen och skickas inte till någon server.
-Kartan ligger på samma webbplats som appen och kan sparas i mobilen etapp för etapp.
-SL ser vilken hållplats man öppnar.
+**Live: https://etappkartan.se** (the interface is in Swedish)
 
-## Köra lokalt
+Etappkartan is an unofficial hobby project with no connection to Föreningen Sörmlandsleden, the association that maintains the trail.
+
+## Features
+
+- All 62 main stages and 30 side stages. Side stages are drawn dashed in purple.
+- Your position on the trail, with distance walked and remaining. "Börja här" (start here) counts from where you
+  are, and can be pressed before you reach the trail.
+- Water, shelters, fire places, public transport, food and lodging along the whole trail, with a filter for what to show.
+- Departures: live from SL in the Stockholm region, otherwise from a timetable.
+- "Mina etapper" (my stages): tick off completed stages, see your progress and copy a backup link.
+- Works offline once opened. The base map is saved on the phone one stage at a time, on request.
+
+## Privacy
+
+There are no accounts, cookies or analytics. Your position is only used while the app is visible, and it never leaves
+the phone. Completed stages are stored only on the phone. SL can see which stop you open, and GitHub, which hosts the
+site, may log visits.
+
+## Run locally
+
+You need Node.js 22 or later and Python 3. The app itself has no build step and no dependencies to install.
 
 ```sh
-npm start   # öppna http://127.0.0.1:8080
+npm start   # then open http://127.0.0.1:8080
 npm test
 ```
 
-`scripts/build.mjs` bygger `data/etapper.json` från OpenStreetMap. Egna noteringar om platser
-skrivs i `data/noteringar.json`, och kommer med vid nästa bygge.
+The base map and the timetable are generated files that are not in the repository. Without them the app still runs, but
+with an empty background and without departures outside SL. To create them:
 
-Höj versionen i `sw.js` när en fil ändras, annars får mobiler inte uppdateringen.
+| Command | Creates | Needs |
+| --- | --- | --- |
+| `npm run bygg-karta` | `karta/`, the base map tiles | `npm ci` and [go-pmtiles](https://github.com/protomaps/go-pmtiles) |
+| `npm run hamta-tidtabell` | `data/tidtabell.json`, the timetable | `GTFS_KEY` in `.env`, see `.env-example` |
 
-## Källor och licenser
+`npm run prova-trafiklab` checks which departures Trafiklab has outside SL. It needs `TRAFIKLAB_KEY` in `.env`.
 
-- Ledens sträckning och platserna i `data/`: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
-  tillgängliga under [Open Database License](https://opendatacommons.org/licenses/odbl/).
-- Avgångstider: SL via [Trafiklab.se](https://www.trafiklab.se). Hämtas när man trycker på en hållplats.
-- Tidtabell utanför SL: GTFS Sverige 2 från [Trafiklab.se](https://www.trafiklab.se). `npm run hamta-tidtabell` hämtar den
-  med en egen nyckel, se `.env-example`.
-- Bakgrundskartan: OpenStreetMap-data i [Protomaps](https://protomaps.com) format. `npm run bygg-karta` bygger `karta/`.
-  Ritas med protomaps-leaflet, se `vendor/protomaps/LICENSE`.
-- Kartbiblioteket [Leaflet](https://leafletjs.com): se `vendor/leaflet/LICENSE`.
+## Updating the trail data
 
-Kontrollera alltid eldningsförbud och lokala regler. Vattnet är inte kontrollerat.
+`data/etapper.json` holds the stages and all places along them. `scripts/build.mjs` builds it from OpenStreetMap; the
+queries to run first are at the top of that file. Your own notes about places go in `data/noteringar.json` and are
+included in the next build.
+
+## Publishing
+
+GitHub Actions ([publicera.yml](.github/workflows/publicera.yml)) runs the tests and publishes to GitHub Pages on every
+push to `main` and once a night. It also downloads the timetable daily and rebuilds the base map monthly. The timetable
+needs the repository secret `GTFS_KEY`.
+
+**Bump the version of `CACHE` in `sw.js` whenever a file in the app changes.** Phones use their saved copy until the
+version changes. New files must also be added to `FILES` in the same place.
+
+## Project structure
+
+| Path | Contents |
+| --- | --- |
+| `index.html`, `style.css`, `js/` | The app: plain HTML, CSS and JavaScript modules. `js/app.js` ties it together. |
+| `sw.js` | The service worker that makes the app work offline |
+| `data/` | Stages, places and notes |
+| `scripts/` | Builds the data, the base map and the timetable |
+| `tests/` | Tests, run with Node's built-in test runner |
+| `vendor/` | Leaflet and protomaps-leaflet |
+
+Comments, test names and documentation are written in English. Text shown to visitors is in Swedish.
+
+## Sources and licences
+
+- Trail, places and base map: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under
+  the [Open Database License](https://opendatacommons.org/licenses/odbl/). The data in `data/` has been processed.
+- Base map tiles: made from the daily builds by [Protomaps](https://protomaps.com).
+- Live departures: SL through [Trafiklab.se](https://www.trafiklab.se).
+- Timetable: GTFS Sverige 2 from Samtrafiken through [Trafiklab.se](https://www.trafiklab.se).
+- [Leaflet](https://leafletjs.com) (`vendor/leaflet/LICENSE`) and
+  [protomaps-leaflet](https://github.com/protomaps/protomaps-leaflet) (`vendor/protomaps/LICENSE`).
+
+The map may be wrong or out of date. Always follow the markings along the trail, and check fire bans and local rules.
+The water has not been tested.

@@ -1,12 +1,12 @@
-// Räknar ut vilka kartrutor en etapp behöver. En ruta skrivs "nivå/x/y".
+// Works out which map tiles a stage needs. A tile is written "level/x/y".
 import { distance } from '../js/geo.js';
 
-export const DETAIL = 14; // närmaste nivån. Appen förstorar den när man zoomar in mer.
-export const OVERVIEW = 12; // hit finns hela området, sedan bara nära leden
-const NEAR = 1200; // meter åt varje håll på de närmaste nivåerna
-const AROUND = 3000; // meter runt hela etappen på översiktsnivåerna
-const STEP = 200; // meter mellan punkterna vi kollar
-const LAT_DEGREE = 111320; // meter
+export const DETAIL = 14; // the closest level. The app enlarges it when zooming in further.
+export const OVERVIEW = 12; // the whole area is included up to this level, then only near the trail
+const NEAR = 1200; // metres in each direction on the closest levels
+const AROUND = 3000; // metres around the whole stage on the overview levels
+const STEP = 200; // metres between the points we check
+const LAT_DEGREE = 111320; // metres
 
 export function tileAt([lat, lon], z) {
   const n = 2 ** z;

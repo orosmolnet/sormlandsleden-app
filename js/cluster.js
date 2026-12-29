@@ -1,6 +1,6 @@
 /**
- * Slår ihop punkter som ligger närmare än radius pixlar från gruppens första punkt.
- * Att mäta från den första, inte från närmaste granne, hindrar en lång rad från att bli en enda grupp.
+ * Groups points that are closer than radius pixels to the first point of the group.
+ * Measuring from the first point, not the nearest neighbour, keeps a long row from becoming a single group.
  */
 export function cluster(items, radius) {
   const groups = [];

@@ -1,4 +1,4 @@
-// Ikoner och rutor för vindskydd, eldstäder och vatten.
+// Icons and popups for shelters, fire places and water.
 import { iconMarker, svgIcon } from './dom.js';
 
 const KINDS = {
@@ -20,16 +20,16 @@ function advice(place) {
   return '';
 }
 
-// Bara enheter med mus får en ruta vid hovring. På mobilen gäller tryck.
+// Only devices with a mouse get a tooltip on hover. On phones it is taps that count.
 const canHover = window.matchMedia('(hover: hover)').matches;
 
-/** where(place) ger texten om hur långt det är dit, räknat när rutan öppnas. */
+/** where(place) returns the text about how far away it is, computed when the popup opens. */
 export function placeIcon(place, where) {
   const { title, svg } = KINDS[place.kind];
   const label = place.name ? `${title}: ${place.name}` : title;
   const marker = iconMarker(place.pos, label, `place-${place.kind}`, svgIcon(svg));
   const content = () => {
-    // textContent i stället för HTML: namnen kommer från en öppen databas som vem som helst kan ändra.
+    // textContent instead of HTML: the names come from an open database that anyone can edit.
     const box = document.createElement('div');
     for (const [tag, text] of [['strong', label], ['p', place.info.join(' ')], ['p', where(place)], ['p', advice(place)]]) {
       if (text) box.appendChild(document.createElement(tag)).textContent = text;
@@ -39,7 +39,7 @@ export function placeIcon(place, where) {
   marker.bindPopup(content, { maxWidth: 240 });
   if (canHover) {
     marker.bindTooltip(content, { className: 'place-tip', direction: 'top', offset: [0, -14], opacity: 1 });
-    // Är rutan redan öppen efter ett klick behövs inte samma text en gång till.
+    // If the popup is already open after a click, the same text is not needed twice.
     const hideTip = () => { if (marker.isPopupOpen()) marker.closeTooltip(); };
     marker.on('popupopen tooltipopen', hideTip);
   }

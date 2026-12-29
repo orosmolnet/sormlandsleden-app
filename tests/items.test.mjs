@@ -8,10 +8,10 @@ const stages = [
   { ref: '2', places: [shelter], stops: [], services: [{ kind: 'food', type: 'cafe', pos: [59, 17.5] }, { kind: 'sleep', type: 'hostel', pos: [59, 17.5] }] },
   { ref: '3', places: [{ ...shelter, along: 10 }], stops: [], services: [] },
 ];
-test('alla etappers platser är med, även när en annan etapp är vald', () => {
+test('the places of all stages are included, even when another stage is selected', () => {
   assert.deepEqual(allItems(stages, stages[0]).map((i) => `${i.stage.ref} ${i.category}`), ['1 transit', '2 shelter', '2 food', '2 sleep']);
 });
-test('en plats som hör till två etapper visas en gång, och räknas från den valda', () => {
+test('a place that belongs to two stages is shown once, and counted from the selected one', () => {
   const found = allItems(stages, stages[2]).filter((i) => i.category === 'shelter');
   assert.equal(found.length, 1);
   assert.equal(found[0].stage.ref, '3');

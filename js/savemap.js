@@ -1,10 +1,10 @@
-// Sparar kartrutor i mobilen, så att kartan fungerar utan täckning.
-const AT_ONCE = 6; // samtidiga hämtningar
-const CACHE = 'karta'; // börjar inte som i sw.js, så rutorna ligger kvar när appen uppdateras
+// Saves map tiles on the phone, so that the map works without coverage.
+const AT_ONCE = 6; // simultaneous downloads
+const CACHE = 'karta'; // a different prefix than in sw.js, so that the tiles survive app updates
 
 /**
- * Hämtar och sparar rutorna som saknas. Går någon fel sparas ändå resten, så att nästa försök fortsätter där.
- * has, get och put byts ut i testerna. onProgress får andelen klara, 0 till 1.
+ * Fetches and saves the missing tiles. If one fails the rest are still saved, so that the next attempt continues from there.
+ * Tests replace has, get and put. onProgress receives the share done, 0 to 1.
  */
 export async function saveTiles(tiles, { has, get, put, onProgress }) {
   const queue = [...tiles];
@@ -21,7 +21,7 @@ export async function saveTiles(tiles, { has, get, put, onProgress }) {
   if (failure) throw failure;
 }
 
-/** Kort text på knappen, och ett helt namn för skärmläsare. part är andelen klar medan den sparas. */
+/** Short text on the button, and a full name for screen readers. part is the share done while saving. */
 export function saveLabel({ ref, bytes, part, saved, failed }) {
   const stage = `för etapp ${ref}`;
   if (part != null) {
@@ -43,10 +43,10 @@ async function fetchTile(tile, signal) {
   return response;
 }
 
-/** En ruta som packad data: den sparade om den finns, annars från nätet. */
+/** A tile as compressed data: the saved one if there is one, otherwise from the network. */
 export async function readTile(tile, signal) {
   let saved = null;
-  try { saved = await (await openCache()).match(urlOf(tile)); } catch { /* privat läge: hämta i stället */ }
+  try { saved = await (await openCache()).match(urlOf(tile)); } catch { /* private mode: fetch instead */ }
   return (saved ?? await fetchTile(tile, signal)).body;
 }
 

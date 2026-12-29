@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { assess } from '../js/status.js';
 
 const good = { accuracy: 10, offset: 5, ageMs: 1000 };
-test('bra position på leden', () => assert.equal(assess(good), 'ok'));
-test('50 m från leden räknas som på leden, 51 m gör det inte', () => {
+test('a good position on the trail', () => assert.equal(assess(good), 'ok'));
+test('50 m from the trail counts as on it, 51 m does not', () => {
   assert.equal(assess({ ...good, offset: 50 }), 'ok');
   assert.equal(assess({ ...good, offset: 51 }), 'off');
 });
-test('osäker GPS går före avståndet till leden', () => assert.equal(assess({ ...good, accuracy: 51, offset: 200 }), 'inaccurate'));
-test('en position äldre än 30 s är gammal, oavsett kvalitet', () => assert.equal(assess({ ...good, ageMs: 30001 }), 'stale'));
+test('inaccurate GPS goes before the distance to the trail', () => assert.equal(assess({ ...good, accuracy: 51, offset: 200 }), 'inaccurate'));
+test('a position older than 30 s is stale, whatever its quality', () => assert.equal(assess({ ...good, ageMs: 30001 }), 'stale'));

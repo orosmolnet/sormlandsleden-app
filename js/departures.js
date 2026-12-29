@@ -1,12 +1,12 @@
-// Avgångar från SL:s öppna tjänst (via Trafiklab). Kräver ingen nyckel, men täcker bara SL.
+// Departures from SL's open API (through Trafiklab). Needs no key, but only covers SL, Stockholm's public transport.
 import { distance } from './geo.js';
 import { readSaved, remember, save } from './cache.js';
 
 const API = 'https://transport.integration.sl.se/v1';
 const MODES = { METRO: 'Tunnelbana', TRAIN: 'Pendeltåg', BUS: 'Buss', TRAM: 'Spårvagn', SHIP: 'Båt', FERRY: 'Färja' };
-const LOOK_AHEAD = 1190; // minuter: på landet går nästa buss ibland först nästa morgon. Över 1200 svarar SL tomt.
+const LOOK_AHEAD = 1190; // minutes: in the countryside the next bus may leave the next morning. Above 1200 SL returns nothing.
 
-/** SL har egna nummer på hållplatserna, så vi letar upp rätt med hjälp av namn och plats. */
+/** SL has its own stop numbers, so we find the right one by name and position. */
 export function matchSite(stop, sites) {
   const near = sites
     .filter((s) => s.lat != null)
@@ -18,8 +18,8 @@ export function matchSite(stop, sites) {
   return (sameName ?? near.find(({ d }) => d < 200))?.site ?? null;
 }
 
-// SL blandar alla trafikslag på samma hållplats. Visa det som hör till ikonen man tryckte på,
-// men hellre något annat än ingenting: när tågen står stilla kan bussarna vara ersättningstrafik.
+// SL mixes all modes at the same stop. Show those that match the icon the user pressed,
+// but rather something else than nothing: when trains are not running, the buses may be replacements.
 function ofMode(departures, mode) {
   const wanted = departures.filter((d) => (d.line.transport_mode === 'BUS') === (mode === 'bus'));
   return wanted.length ? wanted : departures;
@@ -27,14 +27,14 @@ function ofMode(departures, mode) {
 
 const todayInSweden = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
 
-/** '' för i dag, annars 'i morgon' eller till exempel 'måndag 4 januari'. */
+/** '' for today, otherwise 'i morgon' (tomorrow) or for example 'måndag 4 januari'. */
 export function dayLabel(date, today) {
   if (date <= today) return '';
   if (Date.parse(date) - Date.parse(today) === 86400000) return 'i morgon';
   return new Date(date).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-/** Gör om SL:s svar till de sex närmaste avgångarna, färdiga att visa. */
+/** Turns SL's answer into the next six departures, ready to show. */
 export function upcoming({ departures }, mode, today = todayInSweden()) {
   const when = (d) => d.expected ?? d.scheduled;
   return [...ofMode(departures, mode)]
@@ -52,7 +52,7 @@ export function upcoming({ departures }, mode, today = todayInSweden()) {
 const ATTEMPTS = 3;
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-/** Hämtar från SL. Är tjänsten upptagen (429) väntar vi lite och försöker igen. get och wait byts ut i testerna. */
+/** Fetches from SL. If the service is busy (429) we wait a little and retry. Tests replace get and wait. */
 export async function getJson(path, get = fetch, wait = pause) {
   for (let attempt = 1; ; attempt++) {
     const response = await get(`${API}${path}`, { signal: AbortSignal.timeout(15000) });
@@ -63,7 +63,7 @@ export async function getJson(path, get = fetch, wait = pause) {
   }
 }
 
-/** SL svarar ibland tomt eller trasigt fast det finns avgångar. Därför frågar vi en gång till innan vi tror på det. */
+/** SL sometimes returns an empty or broken answer although there are departures, so we ask once more before trusting it. */
 export async function getLiveDepartures(path, get = fetch, wait = pause) {
   let answer = await getJson(path, get, wait);
   if (!answer.departures?.length) {
@@ -74,7 +74,7 @@ export async function getLiveDepartures(path, get = fetch, wait = pause) {
   return answer;
 }
 
-// SL:s lista över hållplatser är stor och ändras sällan, så den sparas i mobilen en vecka.
+// SL's list of stops is large and rarely changes, so it is kept on the phone for a week.
 const WEEK = 7 * 86400000;
 const getSites = remember(WEEK, async (path) => {
   const saved = await readSaved(path);
@@ -83,7 +83,7 @@ const getSites = remember(WEEK, async (path) => {
   await save(path, sites);
   return sites;
 });
-// Öppnar man samma hållplats igen inom en minut används förra svaret.
+// Opening the same stop again within a minute reuses the previous answer.
 const getLive = remember(55000, (path) => getLiveDepartures(path));
 
 export async function getDepartures(stop) {

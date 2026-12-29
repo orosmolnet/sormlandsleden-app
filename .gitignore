@@ -1,12 +1,12 @@
-# Hämtas varje natt av GitHub Actions
+# Downloaded daily by GitHub Actions
 data/tidtabell.json*
 
-# Byggs en gång i månaden av GitHub Actions
+# Built once a month by GitHub Actions
 karta/
 karta.ny/
 node_modules/
 
-# Hemligheter och lokala inställningar
+# Secrets and local settings
 .env
 .env.*
 .claude/settings.local.json

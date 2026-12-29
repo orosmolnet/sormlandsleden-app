@@ -1,4 +1,4 @@
-// Rutan "Mina etapper": progressbar, kryssrutor och säkerhetskopia.
+// The "Mina etapper" (my stages) dialog: progress bar, checkboxes and backup.
 import { summary, backupLink, readBackup } from './done.js';
 import { el } from './dom.js';
 import { isSide } from './trailstyle.js';
@@ -7,10 +7,10 @@ const $ = (id) => document.getElementById(id);
 const wholeKm = (m) => Math.round(m / 1000).toLocaleString('sv-SE');
 const plural = (n) => (n === 1 ? '1 etapp' : `${n} etapper`);
 
-/** onChange(refs, walked) körs när användaren kryssar i eller läser in. Den returnerar false om det inte gick att spara. */
+/** onChange(refs, walked) runs when the user ticks a box or restores a backup. It returns false if saving failed. */
 export function createStageList({ stages, done, km, onChange }) {
   const boxes = new Map();
-  let offered = null; // etapper ur en länk, som väntar på ett ja
+  let offered = null; // stages from a link, waiting for a yes
 
   const say = (text) => { $('done-message').textContent = text; };
   const change = (refs, walked, message) => {
@@ -60,7 +60,7 @@ export function createStageList({ stages, done, km, onChange }) {
   $('offer-no').addEventListener('click', () => { $('offer').hidden = true; });
   $('open-list').addEventListener('click', () => { say(''); $('stage-list').showModal(); });
 
-  // Öppnar man en länk med en säkerhetskopia frågar vi först: den kan komma från någon annan.
+  // When a link with a backup is opened we ask first: it may come from someone else.
   function checkLink() {
     offered = readBackup(location.hash, stages);
     if (!offered) return;

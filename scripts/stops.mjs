@@ -1,12 +1,12 @@
-// Väljer ut hållplatser och stationer längs en etapp ur OpenStreetMap-data.
+// Picks stops and stations along a stage from OpenStreetMap data.
 import { distance, locate, measure } from '../js/geo.js';
 
-const SAME_STOP = 300; // lägen med samma namn så här nära är samma hållplats
-const TO_ENDS = 4000; // så långt från start eller mål visas närmaste hållplats
+const SAME_STOP = 300; // platforms with the same name this close together are the same stop
+const TO_ENDS = 4000; // the nearest stop is shown up to this far from the start or finish
 const STATION_OFFSET = 2000;
 const BUS_OFFSET = 500;
-const BUS_SPACING = 1000; // annars fylls kartan av busshållplatser i tätorter
-// Museibanan vid Mariefred, där stationerna saknar uppgift om det i OpenStreetMap.
+const BUS_SPACING = 1000; // otherwise bus stops fill the map in towns
+// The heritage railway at Mariefred, whose stations are not tagged as such in OpenStreetMap.
 const MUSEUM_STATIONS = new Set([4455561985, 4455572189, 8957687340, 8957687346]);
 const MUSEUM = /museum|museijärnväg|Östra Södermanlands järnväg/i;
 

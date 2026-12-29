@@ -1,11 +1,11 @@
-// Lägger bitarna från OpenStreetMap som ett pussel till en enda linje från start till mål.
-// Bitarna kan ligga i fel ordning, vara vända, ha avstickare eller sakna en länk emellan.
+// Puts the pieces from OpenStreetMap together like a jigsaw into a single line from start to finish.
+// The pieces may be in the wrong order, reversed, have spurs or lack a link between them.
 import { distance, measure } from '../js/geo.js';
 
 const key = (p) => `${p[0]},${p[1]}`;
 const lengthOf = (g) => measure(g).at(-1);
 
-/** Dela bitar där en annan bit börjar eller slutar, så att alla möten hamnar i en ände. */
+/** Splits pieces where another piece starts or ends, so that every junction is at an end. */
 function splitWays(ways) {
   const ends = new Set(ways.flatMap((g) => [key(g[0]), key(g.at(-1))]));
   return ways.flatMap((g) => {
@@ -36,7 +36,7 @@ function componentOf(edges, start) {
   return seen;
 }
 
-/** Bind ihop lösa delar med den kortaste länken, och kom ihåg att länken är en lucka. */
+/** Connects loose parts with the shortest link, and remembers that the link is a gap. */
 function bridge(edges, pos) {
   for (;;) {
     const first = componentOf(edges, edges[0].a);
@@ -46,7 +46,7 @@ function bridge(edges, pos) {
     if (!outside.length) return;
     let best = null;
     for (const a of first) for (const b of outside) {
-      // Hellre mellan två lösa ändar än mitt på en bit.
+      // Rather between two loose ends than in the middle of a piece.
       const cost = distance(pos.get(a), pos.get(b)) + (deg.get(a) % 2 ? 0 : 200) + (deg.get(b) % 2 ? 0 : 200);
       if (!best || cost < best.cost) best = { a, b, cost };
     }
@@ -75,7 +75,7 @@ function shortestPath(edges, from, to) {
   return null;
 }
 
-/** Går alla bitar exakt en gång (Hierholzers algoritm för en eulerväg). */
+/** Walks every piece exactly once (Hierholzer's algorithm for an Eulerian path). */
 function trail(edges, start) {
   const left = new Set(edges);
   const walk = (from) => {
@@ -98,8 +98,8 @@ function trail(edges, start) {
 }
 
 /**
- * ways: listor av [lat, lon]. startNear: ungefärlig startpunkt.
- * Ger { points, gaps: [[från, till] i meter], dropped: borttagna avstickare i meter }.
+ * ways: lists of [lat, lon]. startNear: approximate starting point.
+ * Returns { points, gaps: [[from, to] in metres], dropped: removed spurs in metres }.
  */
 export function buildRoute(ways, startNear) {
   const pos = new Map();
@@ -108,15 +108,15 @@ export function buildRoute(ways, startNear) {
     pos.set(e.a, g[0]).set(e.b, g.at(-1));
     return e;
   });
-  // En lös ring bredvid leden, till exempel runt en rastplats, hör inte till vandringen.
+  // A detached ring next to the trail, for example around a rest area, is not part of the walk.
   const deg = degrees(edges);
   const isRing = (e) => [...componentOf(edges, e.a)].every((k) => deg.get(k) % 2 === 0);
   const open = edges.filter((e) => !isRing(e));
   if (open.length) edges = open;
   bridge(edges, pos);
 
-  // En linje har exakt två lösa ändar, en slinga ingen. Finns det fler är resten avstickare:
-  // ta bort så lite som möjligt tills två ändar återstår.
+  // A line has exactly two loose ends, a loop has none. If there are more, the rest are spurs:
+  // remove as little as possible until two ends remain.
   let dropped = 0;
   const odd = () => [...degrees(edges)].filter(([, d]) => d % 2).map(([k]) => k);
   while (odd().length > 2) {

@@ -1,14 +1,14 @@
-// Vilka etapper man har gått. Ren logik, så att den kan testas utan webbläsare.
+// Which stages have been walked. Pure logic, so that it can be tested without a browser.
 import { isSide } from './trailstyle.js';
 
 const KEY = 'klara=';
 
 const only = (refs, stages) => stages.map((s) => s.ref).filter((ref) => refs.includes(ref));
 
-/** Det sparade som en mängd etappnummer. Skräp och okända etapper ignoreras. */
+/** The saved value as a set of stage numbers. Junk and unknown stages are ignored. */
 export const readDone = (saved, stages) => new Set(Array.isArray(saved) ? only(saved, stages) : []);
 
-/** Antal och meter. Sidoetapper (med kolon i numret) räknas för sig, så att huvudleden kan bli 100 %. */
+/** Count and metres. Side stages (with a colon in the number) are counted separately, so that the main trail can reach 100 %. */
 export function summary(stages, done) {
   const count = (list) => {
     const walked = list.filter((s) => done.has(s.ref));
@@ -18,15 +18,15 @@ export function summary(stages, done) {
   return { main: count(stages.filter((s) => !isSide(s))), side: count(stages.filter(isSide)) };
 }
 
-// Kryssen ligger efter # i länken. Den delen skickar webbläsaren aldrig till servern.
+// The ticks come after # in the link. Browsers never send that part to the server.
 export const backupLink = (page, done) => `${page}#${KEY}${[...done].join(',')}`;
 
-/** Etapperna i en säkerhetskopia, eller null om texten inte innehåller någon. */
+/** The stages in a backup, or null if the text contains none. */
 export function readBackup(text, stages) {
   const found = text.match(/#klara=(\S+)/);
   if (!found) return null;
   try {
     const refs = only(decodeURIComponent(found[1]).split(','), stages);
     return refs.length ? refs : null;
-  } catch { return null; /* trasig kodning */ }
+  } catch { return null; /* broken encoding */ }
 }

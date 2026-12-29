@@ -20,9 +20,9 @@ const FILTER = 'visa-pa-kartan';
 const DONE = 'gangna-etapper';
 const SHOW_DONE = 'visa-gangna';
 const PANEL = 'panel-utfalld';
-const FORGET_AFTER = 10 * 60 * 1000; // efter en lång paus säger förra platsen inget om var man är nu
+const FORGET_AFTER = 10 * 60 * 1000; // after a long pause, the previous spot says nothing about where you are now
 
-// Först av allt, så att appen sparas i mobilen även om något annat strular.
+// First of all, so that the app is saved on the phone even if something else fails.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 async function loadStages() {
@@ -49,16 +49,16 @@ for (const s of stages) {
 
 const km = (m) => `${(m / 1000).toLocaleString('sv-SE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 
-// Den valda etappen. Sätts av selectStage.
+// The selected stage. Set by selectStage.
 let trail; let points; let cum; let total;
 
-// --- Val som sparas i mobilen, ett par per etapp ---
+// --- Choices saved on the phone, one pair per stage ---
 let settings = { startAlong: null, reversed: false };
 function load(key) {
-  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; /* privat läge eller trasig data */ }
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; /* private mode or corrupt data */ }
 }
 function store(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; /* fungerar ändå, men minns inte */ }
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; /* still works, but will not remember */ }
 }
 function loadSettings() {
   const saved = load(`etapp-${trail.ref}`);
@@ -67,17 +67,17 @@ function loadSettings() {
 }
 const save = () => store(`etapp-${trail.ref}`, settings);
 
-// --- Karta ---
+// --- Map ---
 const map = L.map('map', { zoomControl: false });
 L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(map);
 map.attributionControl.setPrefix(false);
 addBasemap(map);
-// Leaflet ritar om texten i hörnet ibland, så klicket fångas på behållaren.
+// Leaflet sometimes redraws the text in the corner, so the click is caught on its container.
 map.attributionControl.getContainer().addEventListener('click', (event) => {
   if (event.target.id === 'open-about') $('about').showModal();
 });
 const showSaveButton = addSaveButton(map, (text) => { $('announce').textContent = text; });
-// Hela leden som tunna linjer under den valda etappen. Tryck på en för att välja den.
+// The whole trail as thin lines below the selected stage. Tap one to select it.
 map.createPane('others').style.zIndex = 390;
 const others = L.canvas({ pane: 'others', tolerance: 12 });
 for (const s of stages) {
@@ -103,13 +103,13 @@ const endMarker = (point) => L.circleMarker(point, { radius: 7, color: '#1c241f'
   .bindTooltip('', { permanent: true, direction: 'top', offset: [0, -6] }).addTo(map);
 const firstEnd = endMarker([59, 17]);
 const lastEnd = endMarker([59, 17]);
-// Egen nivå ovanför ikonerna, så att en eldstad aldrig döljer den blå pricken.
+// A pane of its own above the icons, so that a fire place never hides the blue dot.
 map.createPane('me').style.zIndex = 620;
 map.getPane('me').style.pointerEvents = 'none';
 const accuracyCircle = L.circle([59, 17], { radius: 0, color: '#1d4ed8', weight: 1, fillOpacity: 0.12, interactive: false });
 const me = L.circleMarker([59, 17], { pane: 'me', radius: 9, color: '#fff', weight: 3, fillColor: '#1d4ed8', fillOpacity: 1, interactive: false });
 
-// --- Ikoner och filter ---
+// --- Icons and filter ---
 const icons = createIcons(map, () => { follow = false; });
 const filter = readFilter(load(FILTER));
 CATEGORIES.forEach(({ key, label }) => {
@@ -127,14 +127,14 @@ CATEGORIES.forEach(({ key, label }) => {
   $('filter').append(button);
 });
 
-// --- Gångna etapper ---
+// --- Completed stages ---
 const done = readDone(load(DONE), stages);
 let showDone = load(SHOW_DONE) !== false;
 const stageList = createStageList({ stages, done, km, onChange: setDone });
 function setDone(refs, walked) {
   for (const ref of refs) if (walked) done.add(ref); else done.delete(ref);
   const saved = store(DONE, [...done]);
-  navigator.storage?.persist?.().catch(() => {}); // be webbläsaren att inte rensa kryssen
+  navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the ticks
   drawDone();
   render();
   return saved;
@@ -158,27 +158,27 @@ $('done').addEventListener('click', () => {
 });
 
 // --- Position ---
-let fix = null; // senaste positionen från mobilen
-let along = null; // senaste säkra platsen på leden
+let fix = null; // latest position from the phone
+let along = null; // latest reliable spot along the trail
 let alongTime = 0;
-let problem = null; // 'denied' eller 'unavailable'
+let problem = null; // 'denied' or 'unavailable'
 let watchId = null;
 let refreshing = false;
 let follow = false;
 let zoomToMe = false;
-let stageView = null; // zoomen när kartan visar hela etappen, null när man flyttat den
-let wantStart = false; // "Börja här" är tryckt, men man är inte på leden än
-let nearest = null; // en annan etapp som ligger närmare
+let stageView = null; // the zoom when the map shows the whole stage, null once the user has moved it
+let wantStart = false; // "Börja här" (start here) is pressed, but the user is not on the trail yet
+let nearest = null; // another stage that is closer
 let lastKind = '';
 
-// Är man nära leden visas platsen på nära håll, annars både platsen och hela leden.
+// Close to the trail, show the position up close. Otherwise show both the position and the whole stage.
 function showMe() {
   stageView = null;
   if (fix.offset > 1000) map.fitBounds(line.getBounds().extend(fix.pos), { padding: [24, 24] });
   else map.setView(fix.pos, Math.max(map.getZoom(), 15));
 }
 
-// Räknar ut var på den valda etappen man är. Körs för varje ny position och när man byter etapp.
+// Works out where on the selected stage the user is. Runs for each new position and when the stage changes.
 function placeOnTrail() {
   const prev = fix.time - alongTime < FORGET_AFTER ? along : null;
   const hit = locate(points, cum, fix.pos, prev);
@@ -197,13 +197,13 @@ function placeOnTrail() {
       const { offset } = locate(s.points, s.cum, fix.pos);
       if (!nearest || offset < nearest.offset) nearest = { ref: s.ref, offset };
     }
-    // Föreslå bara ett byte om det gör tydlig skillnad.
+    // Only suggest a switch if it makes a clear difference.
     if (nearest.ref === trail.ref || nearest.offset > hit.offset - 100) nearest = null;
   }
 }
 
 function onPosition({ coords, timestamp }) {
-  // Mobilen kan skicka en sparad position. Därför gäller dess egen tid, inte tiden vi fick den.
+  // The phone may send a cached position, so its own timestamp counts, not the time we received it.
   const now = Math.min(Date.now(), timestamp);
   if (fix && now < fix.time) return;
   problem = null;
@@ -213,7 +213,7 @@ function onPosition({ coords, timestamp }) {
   me.setLatLng(pos).addTo(map);
   accuracyCircle.setLatLng(pos).setRadius(coords.accuracy).addTo(map);
   if (zoomToMe) showMe();
-  else if (follow && fix.offset <= 1000) map.panTo(pos); // behåll zoomen som användaren valt
+  else if (follow && fix.offset <= 1000) map.panTo(pos); // keep the zoom the user has chosen
   zoomToMe = false;
   render();
 }
@@ -233,7 +233,7 @@ function watch() {
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   watchId = navigator.geolocation.watchPosition(onPosition, onError, options);
 }
-// Vissa mobiler tystnar när man står still. Då frågar vi själva efter en ny position.
+// Some phones go quiet when standing still. Then we ask for a new position ourselves.
 function refresh() {
   if (refreshing) return;
   refreshing = true;
@@ -244,11 +244,11 @@ function refresh() {
   );
 }
 
-// --- Text och knappar ---
+// --- Text and buttons ---
 const metres = (m) => (m < 1000 ? `${Math.round(m)} m` : km(m));
 const age = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60000)} min`);
 
-// Sidan körs i webbläsaren, så det är webbläsaren som måste få tillåtelsen.
+// The page runs in the browser, so the browser is what needs the permission.
 const DENIED = `Webbläsaren får inte se din plats. ${
   /iPhone|iPad/.test(navigator.userAgent)
     ? 'Öppna Inställningar → Integritet och säkerhet → Platstjänster, välj Safari-webbplatser (eller din webbläsare) och ”När appen används”.'
@@ -283,7 +283,7 @@ function render() {
   $('status').textContent = text;
   $('status').hidden = !text;
   $('status').classList.toggle('warning', WARNINGS.includes(kind));
-  // Skärmläsare får bara höra när läget ändras, inte varje ny meter.
+  // Screen readers only hear when the state changes, not every new metre.
   if (kind !== lastKind && kind !== 'idle') $('announce').textContent = text;
   lastKind = kind;
 
@@ -298,7 +298,7 @@ function render() {
     $('walked').textContent = $('remaining').textContent = '–';
     walkedLine.setLatLngs([]);
   }
-  $('numbers').hidden = along == null; // inget att visa förrän platsen är känd
+  $('numbers').hidden = along == null; // nothing to show until the spot is known
   $('numbers').classList.toggle('frozen', along != null && kind !== 'ok');
 
   const route = reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`;
@@ -310,7 +310,7 @@ function render() {
   const isDone = done.has(trail.ref);
   $('done').textContent = isDone ? '✓ Gången' : 'Markera som gången';
   $('done').setAttribute('aria-pressed', isDone);
-  // Går man en avklarad etapp igen visas dagens vandring i stället: orange kvar, grönt gått.
+  // When walking a completed stage again, show today's walk instead: orange remaining, green walked.
   const green = showDone && isDone && along == null;
   line.setStyle(trailStyle(trail, { green, selected: true }));
   $('nearest').hidden = kind !== 'off' || !nearest;
@@ -334,7 +334,7 @@ $('start').addEventListener('click', () => {
   if (settings.startAlong != null) settings.startAlong = null;
   else if (describe()[0] === 'ok') settings.startAlong = along;
   else {
-    // Inte på leden än: hämta positionen och börja räkna när man är framme. Ett tryck till ångrar.
+    // Not on the trail yet: get the position and start counting on arrival. Another press cancels.
     wantStart = !wantStart;
     if (wantStart) $('locate').click();
   }
@@ -343,13 +343,13 @@ $('start').addEventListener('click', () => {
 });
 $('reverse').addEventListener('click', () => {
   settings.reversed = !settings.reversed;
-  // Vänder man efter "Börja här" börjar räkningen om från platsen där man vände.
+  // Turning around after "Börja här" restarts the count from the spot where you turned.
   if (settings.startAlong != null) settings.startAlong = along;
   save();
   render();
 });
 map.on('dragstart popupopen', () => { follow = false; stageView = null; });
-// En lång ruta får rulla i stället för att sticka ut utanför kartan.
+// A long popup scrolls instead of sticking out of the map.
 map.on('popupopen', ({ popup }) => {
   popup.options.maxHeight = Math.max(120, map.getSize().y - 70);
   popup.update();
@@ -362,7 +362,7 @@ createPanel({
   onChange(open) {
     store(PANEL, open);
     map.invalidateSize();
-    // Har man inte rört kartan ska etappen fortsätta fylla den.
+    // If the map has not been moved, the stage should keep filling it.
     if (map.getZoom() === stageView) fitStage();
   },
 });
@@ -373,13 +373,13 @@ setInterval(() => {
   render();
 }, 5000);
 document.addEventListener('visibilitychange', () => {
-  if (watchId == null) return; // användaren har inte bett om sin position
-  // Positionen används bara när appen syns på skärmen.
+  if (watchId == null) return; // the user has not asked for their position
+  // The position is only used while the app is visible on the screen.
   if (document.hidden) navigator.geolocation.clearWatch(watchId);
   else { watch(); render(); }
 });
 
-// Hur långt är det till en eldstad eller vatten?
+// How far is it to a fire place or water?
 function where({ along: target, offset }, stage) {
   const aside = offset > 20 ? `, ${metres(offset)} från leden` : '';
   if (stage !== trail) return `Etapp ${stage.ref}: ${km(target)} från etappens start${aside}`;
@@ -389,10 +389,10 @@ function where({ along: target, offset }, stage) {
   return `${metres(Math.abs(ahead))} ${ahead > 0 ? 'framåt' : 'bakåt'} längs leden${aside}`;
 }
 
-// --- Byta etapp ---
+// --- Switching stage ---
 const CREATE = { place: placeIcon, stop: stopIcon, service: serviceIcon };
 function fitStage() {
-  // Upptill behövs plats för etiketten Start eller Mål, och för namnet på kartan när det syns.
+  // The top needs room for the Start or Mål label, and for the name on the map when it is visible.
   const top = 50 + ($('brand').offsetHeight && $('brand').offsetHeight + 10);
   map.fitBounds(line.getBounds(), { paddingTopLeft: [24, top], paddingBottomRight: [24, 24], animate: false });
   stageView = map.getZoom();
@@ -414,7 +414,7 @@ function selectStage(ref) {
   line.setLatLngs(points);
   firstEnd.setLatLng(points[0]);
   lastEnd.setLatLng(points.at(-1));
-  fitStage(); // före ikonerna, som behöver en färdig kartvy
+  fitStage(); // before the icons, which need the map view to be set
   icons.set(allItems(stages, trail).map(({ type, category, item, stage }) => ({
     category, pos: item.pos, create: () => CREATE[type](item, (x) => where(x, stage)),
   })));
@@ -435,19 +435,19 @@ selectStage(load(LAST_STAGE));
 drawDone();
 stageList.checkLink();
 
-// Hämtas i bakgrunden, så att tiderna finns kvar i mobilen utan täckning.
+// Fetched in the background, so that the times are on the phone when there is no coverage.
 loadTimetable().catch(() => {});
 
-// Har man redan gett tillåtelse behöver man inte trycka på knappen igen.
+// If permission is already granted, there is no need to press the button again.
 try {
   const permission = await navigator.permissions.query({ name: 'geolocation' });
   if (permission.state === 'granted') $('locate').click();
-  // Ändrar man tillåtelsen medan appen är öppen ska felet försvinna av sig självt.
+  // If the permission changes while the app is open, the error should go away by itself.
   permission.addEventListener('change', () => {
     if (problem !== 'denied' || permission.state === 'denied') return;
     problem = null;
     if (permission.state === 'granted') watch();
-    else if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } // man får frågan igen vid nästa tryck
+    else if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; } // the browser asks again on the next press
     render();
   });
-} catch { /* äldre webbläsare: knappen fungerar ändå */ }
+} catch { /* older browsers: the button still works */ }

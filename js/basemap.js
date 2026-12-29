@@ -1,4 +1,4 @@
-// Bakgrundskartan: egna rutor (karta/) som ritas i en stil för vandring.
+// The base map: our own tiles (karta/) drawn in a hiking style.
 import { readSaved, save } from './cache.js';
 import { readTile, isSaved, saveLabel, saveMap } from './savemap.js';
 
@@ -6,11 +6,11 @@ const L = window.L;
 const P = window.protomapsL;
 const INDEX = 'karta/index.json';
 
-// --- Stil ---
+// --- Style ---
 const kind = (...kinds) => (z, f) => kinds.includes(f.props.kind);
 const area = (dataLayer, fill, filter, pattern) => ({ dataLayer, filter, symbolizer: new P.PolygonSymbolizer({ fill, pattern }) });
 const stroke = (dataLayer, color, width, filter, more) => ({ dataLayer, filter, symbolizer: new P.LineSymbolizer({ color, width, ...more }) });
-const wide = (...stops) => P.exp(1.6, stops); // [zoom, bredd i pixlar]
+const wide = (...stops) => P.exp(1.6, stops); // [zoom, width in pixels]
 
 function pattern(background, draw) {
   return P.createPattern(16, 16, (canvas, ctx) => {
@@ -57,9 +57,9 @@ function rules() {
   ];
 }
 
-// --- Rutor ---
+// --- Tiles ---
 let index = null;
-let known = null; // rutorna som finns, så att vi inte frågar efter andra
+let known = null; // the tiles that exist, so that we never ask for others
 async function loadIndex() {
   const saved = (await readSaved(INDEX))?.data;
   const fresh = (async () => {
@@ -69,13 +69,13 @@ async function loadIndex() {
     await save(INDEX, data);
     return data;
   })();
-  if (saved) fresh.catch(() => {}); // den nya gäller nästa gång
+  if (saved) fresh.catch(() => {}); // the new one is used next time
   index = saved ?? await fresh;
   known = new Set(index.tiles);
 }
 const ready = loadIndex().catch(() => {});
 
-// Biblioteket frågar efter en ruta i taget genom getZxy.
+// The library asks for one tile at a time through getZxy.
 const source = {
   async getZxy(z, x, y, signal) {
     await ready;
@@ -91,14 +91,14 @@ export function addBasemap(map) {
     url: source, flavor: 'light', lang: 'sv', maxDataZoom: 14, maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <button type="button" id="open-about">Om kartan (inofficiell)</button>',
   });
-  layer.paintRules = rules(); // efter flavor, som annars väljer sin egen stil. Namnen på kartan behåller vi därifrån.
+  layer.paintRules = rules(); // after flavor, which would otherwise pick its own style. The labels on the map are kept from it.
   layer.backgroundColor = '#f3efe4';
   layer.addTo(map);
-  window.addEventListener('online', () => layer.redraw()); // rutor som saknades utan täckning
+  window.addEventListener('online', () => layer.redraw()); // tiles that were missing without coverage
 }
 
-// --- Spara-knappen ---
-/** Lägger knappen på kartan. Returnerar en funktion som byter etapp. */
+// --- The save button ---
+/** Adds the button to the map. Returns a function that switches stage. */
 export function addSaveButton(map, announce) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -109,7 +109,7 @@ export function addSaveButton(map, announce) {
   control.addTo(map);
 
   let current = null;
-  const saving = new Map(); // etapp -> andel klar. Man kan byta etapp medan en sparas.
+  const saving = new Map(); // stage -> share done. The user can switch stage while one is being saved.
   const failed = new Set();
   const tilesOf = (ref) => index.stages[ref].tiles.map((i) => index.tiles[i]);
 
@@ -125,7 +125,7 @@ export function addSaveButton(map, announce) {
     const stage = index?.stages[ref];
     if (!stage) { button.hidden = true; return; }
     const saved = !saving.has(ref) && await isSaved(tilesOf(ref));
-    if (current !== ref) return; // man hann byta etapp
+    if (current !== ref) return; // the user switched stage in the meantime
     button.hidden = false;
     button.disabled = saved || saving.has(ref);
     write({ ref, bytes: stage.bytes, part: saving.get(ref), saved, failed: failed.has(ref) });

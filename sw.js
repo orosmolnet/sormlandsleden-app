@@ -1,6 +1,6 @@
-// Sparar appen och ledens linje i mobilen så att de fungerar utan täckning.
-// Bakgrundskartan sparas etapp för etapp när man ber om det, se js/savemap.js.
-const CACHE = 'etapp-1-v16';
+// Saves the app and the trail line on the phone so that they work without coverage.
+// The base map is saved stage by stage on request, see js/savemap.js.
+const CACHE = 'etapp-1-v17';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon.png', 'data/etapper.json',
   'js/app.js', 'js/geo.js', 'js/status.js', 'js/places.js', 'js/stops.js', 'js/departures.js', 'js/timetable.js', 'js/cache.js', 'js/services.js',
@@ -17,8 +17,8 @@ self.addEventListener('activate', (event) => {
     await self.clients.claim();
   })());
 });
-// Sparad kopia först, så att appen öppnar direkt även med dålig täckning.
-// Höj versionen i CACHE när någon fil ändras, annars får mobilen inte uppdateringen.
+// Saved copy first, so that the app opens right away even with poor coverage.
+// Bump the version in CACHE when any file changes, otherwise phones will not get the update.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith(caches.open(CACHE).then(async (c) => (await c.match(event.request.mode === 'navigate' ? './' : event.request, { ignoreSearch: true })) ?? fetch(event.request)));

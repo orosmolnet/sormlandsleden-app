@@ -1,17 +1,17 @@
-// Bygger data/etapper.json, all data som appen behöver, ur OpenStreetMap.
-// Användning: node scripts/build.mjs <leden.json> <platser.json> <hållplatser.json> <service.json> <sl.json>
-// De fyra första hämtas från Overpass API (https://overpass-api.de/api/interpreter):
-//   leden:   [out:json];rel["route"="hiking"]["name"~"Sörmlandsleden"];out body geom;
-//   platser: [out:json][bbox:58.45,15.6,59.45,18.4];(nwr["amenity"~"^(shelter|drinking_water|bbq)$"];
+// Builds data/etapper.json, all the data the app needs, from OpenStreetMap.
+// Usage: node scripts/build.mjs <trail.json> <places.json> <stops.json> <services.json> <sl.json>
+// The first four come from the Overpass API (https://overpass-api.de/api/interpreter):
+//   trail:    [out:json];rel["route"="hiking"]["name"~"Sörmlandsleden"];out body geom;
+//   places:   [out:json][bbox:58.45,15.6,59.45,18.4];(nwr["amenity"~"^(shelter|drinking_water|bbq)$"];
 //            nwr["leisure"="firepit"];nwr["fireplace"="yes"];nwr["openfire"="yes"];
 //            nwr["natural"="spring"];nwr["drinking_water"="yes"];);out center tags;
-//   hållplatser: [out:json][bbox:58.55,16.1,59.42,18.35];(node["highway"="bus_stop"];
+//   stops:    [out:json][bbox:58.55,16.1,59.42,18.35];(node["highway"="bus_stop"];
 //            nwr["railway"~"^(station|halt)$"];);out center tags;
-//   service: [out:json][bbox:58.45,15.6,59.45,18.4];(nwr["amenity"~"^(cafe|restaurant|fast_food|pub)$"];
+//   services: [out:json][bbox:58.45,15.6,59.45,18.4];(nwr["amenity"~"^(cafe|restaurant|fast_food|pub)$"];
 //            nwr["shop"~"^(supermarket|convenience|bakery|farm)$"];
 //            nwr["tourism"~"^(hostel|hotel|guest_house|motel|camp_site|chalet|wilderness_hut|alpine_hut)$"];);out center tags;
-// sl.json är https://transport.integration.sl.se/v1/sites och används bara för att märka
-// vilka hållplatser som SL har avgångar för. Inget av innehållet sparas.
+// sl.json is https://transport.integration.sl.se/v1/sites and is only used to mark
+// which stops SL has departures for. None of its content is stored.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { distance } from '../js/geo.js';
 import { pickPlaces } from './places.mjs';
@@ -20,7 +20,7 @@ import { pickStops } from './stops.mjs';
 import { pickServices } from './services.mjs';
 import { matchSite } from '../js/departures.js';
 
-const MAX_GAP = 50; // större luckor än så ska granskas av en människa
+const MAX_GAP = 50; // larger gaps than this must be reviewed by a human
 const here = (f) => new URL(f, import.meta.url);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const [trailFile, placesFile, stopsFile, serviceFile, slFile] = process.argv.slice(2);

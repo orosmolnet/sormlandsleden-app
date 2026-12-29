@@ -1,7 +1,7 @@
-// Provar vilka avgångar Trafiklab har längs leden utanför SL. Kör: npm run prova-trafiklab
-// Nyckeln läses ur .env (TRAFIKLAB_KEY=...) och skrivs aldrig ut.
+// Checks which departures Trafiklab has along the trail outside SL. Run: npm run prova-trafiklab
+// The key is read from .env (TRAFIKLAB_KEY=...) and never printed.
 const API = 'https://realtime-api.trafiklab.se/v1';
-const PLACES = ['Flen', 'Nyköping', 'Katrineholm', 'Malmköping', 'Trosa', 'Norrköping']; // 18 anrop, gränsen är 25 per minut
+const PLACES = ['Flen', 'Nyköping', 'Katrineholm', 'Malmköping', 'Trosa', 'Norrköping']; // 18 calls, the limit is 25 per minute
 const key = process.env.TRAFIKLAB_KEY?.trim();
 if (!key) {
   console.error('Hittar ingen TRAFIKLAB_KEY i .env');
@@ -10,7 +10,7 @@ if (!key) {
 
 async function get(path) {
   const response = await fetch(`${API}${path}?key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(20000) });
-  if (!response.ok) throw new Error(`svar ${response.status}`); // aldrig adressen: den innehåller nyckeln
+  if (!response.ok) throw new Error(`svar ${response.status}`); // never the address: it contains the key
   return response.json();
 }
 const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });

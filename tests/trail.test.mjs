@@ -6,26 +6,26 @@ import { distance, measure } from '../js/geo.js';
 const { stages } = JSON.parse(readFileSync(new URL('../data/etapper.json', import.meta.url)));
 const get = (ref) => stages.find((s) => s.ref === ref);
 
-test('alla 62 huvudetapper finns, och varje etapp har namn och unikt nummer', () => {
+test('all 62 main stages exist, and every stage has a name and a unique number', () => {
   for (let i = 1; i <= 62; i++) assert.ok(get(String(i)), `etapp ${i} saknas`);
   assert.equal(new Set(stages.map((s) => s.ref)).size, stages.length);
   for (const s of stages) assert.ok(s.from && s.to, s.ref);
 });
-test('huvudetapperna hänger ihop, mål mot start', () => {
+test('the main stages connect, finish to start', () => {
   for (let i = 1; i < 62; i++) {
     const d = distance(get(String(i)).points.at(-1), get(String(i + 1)).points[0]);
     assert.ok(d < 100, `${i} till ${i + 1}: ${Math.round(d)} m`);
   }
 });
-test('huvudleden är rimligt lång', () => {
+test('the main trail has a reasonable length', () => {
   const km = stages.filter((s) => !s.ref.includes(':')).reduce((sum, s) => sum + measure(s.points).at(-1), 0) / 1000;
   assert.ok(km > 560 && km < 640, `${km} km`);
 });
-test('avviker längden mycket från föreningens uppgift står det i etappen', () => {
+test('a stage says so if its length differs a lot from what the association states', () => {
   assert.equal(get('55:1').officialKm, 7.2);
   assert.equal(get('1').officialKm, undefined);
 });
-test('etapp 1 börjar vid föreningens startpunkt och är cirka 8,5 km', () => {
+test('stage 1 starts at the starting point given by the association and is about 8.5 km', () => {
   assert.ok(distance(get('1').points[0], [59.291883, 18.116867]) < 30);
   const km = measure(get('1').points).at(-1) / 1000;
   assert.ok(km > 8.3 && km < 8.7, `${km} km`);

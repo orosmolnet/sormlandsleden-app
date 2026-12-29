@@ -1,4 +1,4 @@
-// Ikoner för hållplatser, och rutan med avgångar.
+// Icons for stops, and the popup with departures.
 import { getDepartures } from './departures.js';
 import { getTimetable } from './timetable.js';
 import { el, link, iconMarker, svgIcon } from './dom.js';
@@ -13,7 +13,7 @@ const KINDS = {
   metro: { title: 'Tunnelbana', svg: '<path d="M5 6h14M12 6v13" />' },
 };
 
-/** fetched är dagen då tidtabellen hämtades, eller null om tiderna kommer live från SL. */
+/** fetched is the day the timetable was downloaded, or null if the times are live from SL. */
 function showDepartures(box, list, fetched = null) {
   box.replaceChildren();
   if (!list?.length) {

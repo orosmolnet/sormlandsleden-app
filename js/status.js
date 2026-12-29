@@ -1,7 +1,7 @@
-// Avgör hur mycket man kan lita på en position. Ordningen är viktig:
-// är positionen gammal eller osäker säger avståndet till leden ingenting.
-export const OFF_TRAIL = 50; // meter
-export const MAX_AGE = 30000; // millisekunder
+// Decides how far a position can be trusted. The order matters:
+// if the position is old or inaccurate, the distance to the trail says nothing.
+export const OFF_TRAIL = 50; // metres
+export const MAX_AGE = 30000; // milliseconds
 
 export function assess({ accuracy, offset, ageMs }) {
   if (ageMs > MAX_AGE) return 'stale';

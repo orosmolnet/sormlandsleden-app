@@ -1,15 +1,15 @@
-// Ren geometri: inget här känner till kartan eller webbläsaren, så allt kan testas för sig.
-// En punkt är [latitud, longitud]. "along" är meter längs leden, räknat från Björkhagen.
+// Pure geometry: nothing here knows about the map or the browser, so everything can be tested on its own.
+// A point is [latitude, longitude]. "along" is metres along the stage, counted from its start.
 
 const RAD = Math.PI / 180;
 const EARTH_DIAMETER = 12742000;
 
-// Så långt längs leden får man rimligen ha flyttat sig mellan två positioner.
+// How far along the trail one can reasonably have moved between two positions.
 const WINDOW = 300;
-// Så mycket längre bort får den troliga delen av leden ligga jämfört med den närmaste.
+// How much farther away the likely part of the trail may be than the nearest part.
 const TOLERANCE = 25;
 
-/** Avstånd i meter mellan två punkter (haversine, tar hänsyn till att jorden är rund). */
+/** Distance in metres between two points (haversine, which accounts for the earth being round). */
 export function distance(a, b) {
   const x =
     Math.sin(((b[0] - a[0]) * RAD) / 2) ** 2 +
@@ -17,7 +17,7 @@ export function distance(a, b) {
   return EARTH_DIAMETER * Math.asin(Math.sqrt(x));
 }
 
-/** Meter från start för varje punkt på linjen. Sista värdet är hela längden. */
+/** Metres from the start for each point on the line. The last value is the full length. */
 export function measure(points) {
   const cum = [0];
   for (let i = 1; i < points.length; i++) cum.push(cum[i - 1] + distance(points[i - 1], points[i]));
@@ -26,9 +26,9 @@ export function measure(points) {
 
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
-/** Närmaste punkt på sträckan a–b. */
+/** The nearest point on the segment a–b. */
 function project(a, b, pos) {
-  // En longitudgrad är kortare ju längre norrut man är. cos(latitud) rättar till det.
+  // A degree of longitude gets shorter farther north. cos(latitude) corrects for that.
   const k = Math.cos(pos[0] * RAD);
   const dx = (b[1] - a[1]) * k;
   const dy = b[0] - a[0];
@@ -39,8 +39,8 @@ function project(a, b, pos) {
 }
 
 /**
- * Var på leden är man? Närmaste punkten vinner, men om leden går nära sig själv
- * väljs den del som ligger intill förra positionen (prevAlong).
+ * Where on the trail is the user? The nearest point wins, but where the trail passes close to itself
+ * the part next to the previous position (prevAlong) is chosen.
  */
 export function locate(points, cum, pos, prevAlong) {
   let best = null;
@@ -56,13 +56,13 @@ export function locate(points, cum, pos, prevAlong) {
   return nearby && nearby.offset <= best.offset + TOLERANCE ? nearby : best;
 }
 
-/** Meter gått och kvar. startAlong är platsen man började på. */
+/** Metres walked and remaining. startAlong is where the user started. */
 export function progress({ along, total, startAlong, reversed }) {
   const walked = reversed ? startAlong - along : along - startAlong;
   return { walked: Math.max(0, walked), remaining: reversed ? along : total - along };
 }
 
-/** Den del av linjen som ligger mellan två avstånd från start. */
+/** The part of the line between two distances from the start. */
 export function slice(points, cum, from, to) {
   const at = (m) => {
     let i = cum.findIndex((c) => c >= m);

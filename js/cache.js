@@ -1,6 +1,6 @@
-// Sparar svar en stund, så att vi inte frågar samma sak om och om igen.
+// Keeps answers for a while, so that we do not ask the same thing over and over.
 
-/** Gör om get(key) så att samma svar återanvänds i ttl millisekunder. Fel sparas inte. */
+/** Wraps get(key) so that the same answer is reused for ttl milliseconds. Errors are not kept. */
 export function remember(ttl, get, now = Date.now) {
   const saved = new Map();
   return (key) => {
@@ -13,8 +13,8 @@ export function remember(ttl, get, now = Date.now) {
   };
 }
 
-// Stora svar sparas i mobilens cache och finns kvar när appen stängs. Namnet börjar inte som i sw.js,
-// så de ligger kvar när appen uppdateras.
+// Large answers are kept in the phone's cache and survive closing the app. The name has a different prefix
+// than the one in sw.js, so they also survive app updates.
 const STORE = 'hamtat';
 export async function readSaved(url) {
   try {
@@ -23,5 +23,5 @@ export async function readSaved(url) {
   } catch { return null; }
 }
 export async function save(url, data) {
-  try { await (await caches.open(STORE)).put(url, new Response(JSON.stringify({ time: Date.now(), data }))); } catch { /* går att använda ändå */ }
+  try { await (await caches.open(STORE)).put(url, new Response(JSON.stringify({ time: Date.now(), data }))); } catch { /* still usable */ }
 }

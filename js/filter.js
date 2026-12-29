@@ -1,4 +1,4 @@
-// Vilka sorters ikoner som visas på kartan.
+// Which kinds of icons are shown on the map.
 export const CATEGORIES = [
   { key: 'water', label: 'Vatten' },
   { key: 'shelter', label: 'Vindskydd' },
@@ -9,7 +9,7 @@ export const CATEGORIES = [
 ];
 const DEFAULT = ['water'];
 
-/** Det sparade valet som en mängd, eller standardvalet om inget (eller skräp) är sparat. */
+/** The saved choice as a set, or the default if nothing (or junk) is saved. */
 export function readFilter(saved) {
   const keys = Array.isArray(saved) ? saved : DEFAULT;
   return new Set(CATEGORIES.map((c) => c.key).filter((key) => keys.includes(key)));

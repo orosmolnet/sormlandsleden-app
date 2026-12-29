@@ -1,4 +1,4 @@
-// Ikoner och rutor för mat och övernattning.
+// Icons and popups for food and lodging.
 import { el, link, iconMarker, svgIcon } from './dom.js';
 
 const CUP = '<path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z" /><path d="M16 11h2a2 2 0 0 1 0 4h-2M9 3v3M12 3v3" />';

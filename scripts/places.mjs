@@ -1,9 +1,9 @@
-// Väljer ut vindskydd, eldstäder och vatten längs en etapp ur OpenStreetMap-data.
+// Picks shelters, fire places and water along a stage from OpenStreetMap data.
 import { distance, locate, measure } from '../js/geo.js';
 
-const MAX_OFFSET = 300; // meter från leden
-const SHELTER_OFFSET = 2000; // tak över huvudet är värt en längre omväg
-const SAME_PLACE = 50; // så nära varandra räknas två av samma sort som en plats
+const MAX_OFFSET = 300; // metres from the trail
+const SHELTER_OFFSET = 2000; // a roof over your head is worth a longer detour
+const SAME_PLACE = 50; // two of the same kind this close together count as one place
 const FORBIDDEN = /against .*(regulation|rule)|not allowed|prohibited|förbjud/i;
 
 function kindsOf(t) {
@@ -11,7 +11,7 @@ function kindsOf(t) {
   const kinds = [];
   if (t.amenity === 'shelter' && (['lean_to', 'weather_shelter', 'basic_hut'].includes(t.shelter_type) || (!t.shelter_type && !t.building))) kinds.push('shelter');
   if (t.leisure === 'firepit' || t.amenity === 'bbq' || t.fireplace === 'yes' || t.openfire === 'yes') kinds.push('fire');
-  // En kran måste vara märkt som dricksvatten. En källa tas med om inget säger emot.
+  // A tap must be tagged as drinking water. A spring is included unless something says otherwise.
   if (t.drinking_water !== 'no' && (t.amenity === 'drinking_water' || t.drinking_water === 'yes' || t.natural === 'spring')) kinds.push('water');
   return kinds;
 }
@@ -34,7 +34,7 @@ function factsOf(t) {
   ].filter(Boolean);
 }
 
-/** notes: egna noteringar, till exempel { "node/123": "Vid sjön." } */
+/** notes: our own notes, for example { "node/123": "Vid sjön." } */
 export function pickPlaces(elements, points, notes = {}) {
   const cum = measure(points);
   const places = [];
@@ -52,7 +52,7 @@ export function pickPlaces(elements, points, notes = {}) {
       });
     }
   }
-  // Platser med namn först, så att de vinner över namnlösa dubbletter.
+  // Named places first, so that they win over unnamed duplicates.
   places.sort((a, b) => Boolean(b.name) - Boolean(a.name));
   const kept = [];
   for (const p of places) {

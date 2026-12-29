@@ -1,11 +1,11 @@
-// Alla platser längs hela leden, så att ikonerna syns var man än tittar på kartan.
+// All places along the whole trail, so that the icons are visible wherever the user looks on the map.
 const itemsOf = (stage) => [
   ...stage.places.map((item) => ({ type: 'place', category: item.kind, item, stage })),
   ...stage.stops.map((item) => ({ type: 'stop', category: 'transit', item, stage })),
   ...stage.services.map((item) => ({ type: 'service', category: item.kind, item, stage })),
 ];
 
-/** En plats nära två etapper tas med en gång. Den valda etappen går först, så att avståndet räknas längs den. */
+/** A place near two stages is included once. The selected stage goes first, so that distances are counted along it. */
 export function allItems(stages, selected) {
   const found = new Map();
   for (const stage of [selected, ...stages.filter((s) => s !== selected)]) {

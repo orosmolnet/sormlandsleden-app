@@ -1,6 +1,6 @@
-name: Publicera
+name: Publish
 
-# Hämtar tidtabellen varje natt, bygger kartan en gång i månaden och publicerar appen. Körs också när main ändras.
+# Downloads the timetable daily, builds the map once a month and publishes the app. Also runs when main changes.
 on:
   push:
     branches: [main]
@@ -33,15 +33,15 @@ jobs:
         run: |
           echo "idag=$(TZ=Europe/Stockholm date +%F)" >> "$GITHUB_OUTPUT"
           echo "manad=$(TZ=Europe/Stockholm date +%Y-%m)" >> "$GITHUB_OUTPUT"
-      # Trafiklab tillåter 50 hämtningar i månaden. Därför återanvänds dagens fil när koden ändras,
-      # och går hämtningen inte används den senaste som fungerade.
+      # Trafiklab allows 50 downloads a month, so the file of the day is reused when the code changes.
+      # If the download fails, the latest one that worked is used.
       - id: sparad
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/tidtabell.json
           key: tidtabell-${{ hashFiles('data/etapper.json', 'scripts/timetable.mjs') }}-${{ steps.datum.outputs.idag }}
           restore-keys: tidtabell-${{ hashFiles('data/etapper.json', 'scripts/timetable.mjs') }}-
-      - name: Hämta tidtabellen
+      - name: Download the timetable
         if: steps.sparad.outputs.cache-hit != 'true'
         env:
           GTFS_KEY: ${{ secrets.GTFS_KEY }}
@@ -49,14 +49,14 @@ jobs:
           node scripts/hamta-tidtabell.mjs || {
             test -f data/tidtabell.json && echo "::warning::Tidtabellen kunde inte hämtas. Den förra används."
           }
-      # Kartan byggs om varje månad, eller när etapperna eller byggskriptet ändras.
+      # The map is rebuilt every month, or when the stages or the build scripts change.
       - id: karta
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: karta
           key: karta-${{ hashFiles('data/etapper.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs') }}-${{ steps.datum.outputs.manad }}
           restore-keys: karta-${{ hashFiles('data/etapper.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs') }}-
-      - name: Bygg kartan
+      - name: Build the map
         if: steps.karta.outputs.cache-hit != 'true'
         env:
           PMTILES: ${{ runner.temp }}/pmtiles
@@ -71,7 +71,7 @@ jobs:
           bygg || {
             test -f karta/index.json && echo "::warning::Kartan kunde inte byggas. Den förra används."
           }
-      - name: Samla filerna som ska publiceras
+      - name: Collect the files to publish
         run: |
           mkdir ut
           cp -r index.html style.css sw.js manifest.webmanifest icon.svg icon.png js data vendor karta ut/

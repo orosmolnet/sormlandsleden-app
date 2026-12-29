@@ -1,10 +1,10 @@
-// Väljer ut ställen att äta, handla och sova på längs en etapp ur OpenStreetMap-data.
+// Picks places to eat, shop and sleep along a stage from OpenStreetMap data.
 import { distance, locate, measure } from '../js/geo.js';
 
-const FOOD_OFFSET = 1000; // meter från leden
-const SHOP_OFFSET = 2000; // proviant och en säng är värda en längre omväg
+const FOOD_OFFSET = 1000; // metres from the trail
+const SHOP_OFFSET = 2000; // supplies and a bed are worth a longer detour
 const SLEEP_OFFSET = 2000;
-const SAME_PLACE = 150; // samma namn så här nära är samma ställe, ritat två gånger
+const SAME_PLACE = 150; // the same name this close together is the same place, mapped twice
 
 const FOOD = ['cafe', 'restaurant', 'fast_food', 'pub'];
 const SHOPS = ['supermarket', 'convenience', 'farm', 'bakery'];
@@ -27,7 +27,7 @@ const WORDS = {
   Jan: 'jan', Feb: 'feb', Mar: 'mar', Apr: 'apr', May: 'maj', Jun: 'jun', Jul: 'jul', Aug: 'aug', Sep: 'sep', Oct: 'okt', Nov: 'nov', Dec: 'dec',
 };
 
-/** Öppettider på svenska, en rad per regel. Null om något inte går att tolka: hellre inget än fel. */
+/** Opening hours in Swedish, one line per rule. Null if something cannot be parsed: rather nothing than wrong. */
 export function formatHours(raw) {
   if (!raw || /["|[\]()]/.test(raw)) return null;
   if (raw.trim() === '24/7') return ['Dygnet runt'];
@@ -37,7 +37,7 @@ export function formatHours(raw) {
   return text.replace(/\s*-\s*/g, '–').replace(/,\s*/g, ', ').split(';').map((row) => row.trim()).filter(Boolean);
 }
 
-// Vem som helst kan ändra i OpenStreetMap, så en adress släpps bara igenom om den är en vanlig webbadress.
+// Anyone can edit OpenStreetMap, so an address only gets through if it is an ordinary web address.
 function webOf(t) {
   const raw = (t.website ?? t['contact:website'] ?? '').trim();
   try {
@@ -62,7 +62,7 @@ export function pickServices(elements, points) {
     for (const { kind, type, max } of kinds) {
       if (offset > max) continue;
       if (name && kept.some((k) => k.kind === kind && k.name?.toLowerCase() === name.toLowerCase() && distance(k.pos, pos) < SAME_PLACE)) continue;
-      // Fält som saknas blir undefined och kommer då inte med i filen.
+      // Missing fields become undefined and are then left out of the file.
       kept.push({
         kind, type, name, pos: pos.map((n) => Number(n.toFixed(5))), along: Math.round(along), offset: Math.round(offset),
         hours: formatHours(e.tags.opening_hours) ?? undefined, phone: phoneOf(e.tags), web: webOf(e.tags),

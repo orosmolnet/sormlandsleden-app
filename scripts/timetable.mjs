@@ -1,19 +1,19 @@
-// Plockar ut våra hållplatser ur Sveriges tidtabell (GTFS) och gör en liten fil av dem.
+// Extracts our stops from Sweden's timetable (GTFS) and makes a small file of them.
 import { distance } from '../js/geo.js';
 import { matchSite } from '../js/departures.js';
 import { stopKey } from '../js/timetable.js';
 
-const DAYS = 31; // ryms som bitar i ett heltal
-const NEAR = 600; // meter, samma som matchSite
+const DAYS = 31; // fits as bits in an integer
+const NEAR = 600; // metres, same as matchSite
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-/** Delar en CSV-rad. De flesta rader saknar citattecken, och då räcker split. */
+/** Splits a CSV row. Most rows have no quotes, and then split is enough. */
 export function parseRow(row) {
   if (!row.includes('"')) return row.split(',');
   return [...row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2]));
 }
 
-// Sorterna i GTFS: enkla nummer (2 tåg, 3 buss) eller utökade (100–199 tåg, 1500-talet taxi).
+// The route types in GTFS: simple numbers (2 train, 3 bus) or extended (100–199 train, 1500s taxi).
 function modeOf(type) {
   const n = Number(type);
   if (n === 2 || (n >= 100 && n < 200)) return 'train';
@@ -30,15 +30,15 @@ function minutesOf(time) {
 }
 
 /**
- * table(namn, kolumner) ger raderna i en GTFS-fil som listor med just de kolumnerna.
- * stop_times har miljontals rader, så den läses en gång och bara rader nära våra hållplatser sparas.
+ * table(name, columns) returns the rows of a GTFS file as lists with just those columns.
+ * stop_times has millions of rows, so it is read once and only rows near our stops are kept.
  */
 export async function buildTimetable({ stops, table, from }) {
   const dates = Array.from({ length: DAYS }, (_, i) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 86400000));
   const dayIndex = new Map(dates.map((d, i) => [d.toISOString().slice(0, 10).replaceAll('-', ''), i]));
 
   const stopNames = new Map();
-  const siteOf = new Map(); // hållplatsläge -> hållplats
+  const siteOf = new Map(); // platform -> stop
   const sites = new Map();
   for await (const [id, name, lat, lon, parent] of table('stops', ['stop_id', 'stop_name', 'stop_lat', 'stop_lon', 'parent_station'])) {
     stopNames.set(id, name);
@@ -49,14 +49,14 @@ export async function buildTimetable({ stops, table, from }) {
     if (!sites.has(site) || site === id) sites.set(site, { id: site, name: name.replace(/ \(.*\)$/, ''), lat: pos[0], lon: pos[1], byMode: {} });
   }
 
-  const last = new Map(); // tur -> [ordning, hållplats] för turens sista stopp
+  const last = new Map(); // trip -> [sequence, stop] for the last stop of the trip
   const calls = [];
   for await (const [trip, stop, seqText, time, pickup] of table('stop_times', ['trip_id', 'stop_id', 'stop_sequence', 'departure_time', 'pickup_type'])) {
     const seq = Number(seqText);
     const end = last.get(trip);
     if (!end) last.set(trip, [seq, stop]);
     else if (seq > end[0]) { end[0] = seq; end[1] = stop; }
-    // pickup_type 1: bara avstigning. 2 och 3: resan måste beställas.
+    // pickup_type 1: drop-off only. 2 and 3: the trip must be booked.
     if (siteOf.has(stop) && time && pickup !== '1') calls.push({ trip, site: siteOf.get(stop), seq, minutes: minutesOf(time), book: pickup === '2' || pickup === '3' });
   }
 
@@ -76,7 +76,7 @@ export async function buildTimetable({ stops, table, from }) {
     if (mode) routes.set(id, { mode, taxi: isTaxi(type), title: `${mode === 'train' ? agencies.get(agency) ?? 'Tåg' : isTaxi(type) ? 'Taxi' : 'Buss'} ${name}`.trim() });
   }
 
-  // En bit per dag som turen går.
+  // One bit for each day the trip runs.
   for await (const [service, start, end, ...week] of table('calendar', ['service_id', 'start_date', 'end_date', ...WEEKDAYS])) {
     if (!services.has(service)) continue;
     let days = 0;
@@ -95,10 +95,10 @@ export async function buildTimetable({ stops, table, from }) {
     const route = trip && routes.get(trip.route);
     const days = trip && services.get(trip.service);
     const [lastSeq, lastStop] = last.get(c.trip);
-    if (!route || !days || c.seq === lastSeq) continue; // på ändhållplatsen går ingen på
+    if (!route || !days || c.seq === lastSeq) continue; // nobody boards at the terminus
     const text = `${route.title} mot ${trip.headsign || stopNames.get(lastStop)}`;
     if (!lines.has(text)) lines.set(text, lines.size);
-    // Samma tur kan finnas flera gånger, från olika källor eller för olika dagar.
+    // The same trip may occur several times, from different sources or for different days.
     const mode = (sites.get(c.site).byMode[route.mode === 'bus' ? 'bus' : 'rail'] ??= new Map());
     const key = `${c.minutes} ${lines.get(text)}`;
     const row = mode.get(key) ?? [c.minutes, lines.get(text), 0, 0];
@@ -113,7 +113,7 @@ export async function buildTimetable({ stops, table, from }) {
     const site = matchSite(stop, [...sites.values()].filter((s) => s.byMode[kind]));
     if (site) result[stopKey(stop)] = [...site.byMode[kind].values()].sort((a, b) => a[0] - b[0]);
   }
-  // Behåll bara linjer som används, numrerade på nytt.
+  // Keep only the lines that are used, renumbered.
   const texts = [...lines.keys()];
   const used = [...new Set(Object.values(result).flatMap((rows) => rows.map((r) => r[1])))].sort((a, b) => a - b);
   const renumber = new Map(used.map((old, i) => [old, i]));

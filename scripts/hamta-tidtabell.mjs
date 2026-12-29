@@ -1,6 +1,6 @@
-// Hämtar Sveriges tidtabell (GTFS Sverige 2 från Trafiklab) och skriver data/tidtabell.json.
-// Kör: npm run hamta-tidtabell. Nyckeln läses ur GTFS_KEY och skrivs aldrig ut.
-// Standardnivån tillåter 50 hämtningar i månaden. Har du redan filen: node scripts/hamta-tidtabell.mjs sweden.zip
+// Downloads Sweden's timetable (GTFS Sverige 2 from Trafiklab) and writes data/tidtabell.json.
+// Run: npm run hamta-tidtabell. The key is read from GTFS_KEY and never printed.
+// The default tier allows 50 downloads a month. If you already have the file: node scripts/hamta-tidtabell.mjs sweden.zip
 import { spawn, execFileSync } from 'node:child_process';
 import { createWriteStream, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,7 +20,7 @@ async function download(file) {
   let response;
   try {
     response = await fetch(`https://api.resrobot.se/gtfs/sweden.zip?key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(300000) });
-  } catch (error) { stop(`Kunde inte nå Trafiklab (${error.name}).`); } // aldrig adressen: den innehåller nyckeln
+  } catch (error) { stop(`Kunde inte nå Trafiklab (${error.name}).`); } // never the address: it contains the key
   if (!response.ok) stop(`Trafiklab svarade ${response.status}. Kontrollera att nyckeln gäller GTFS Sverige 2.`);
   await pipeline(Readable.fromWeb(response.body), createWriteStream(file));
 }
@@ -41,7 +41,7 @@ try {
 async function* table(name, columns) {
   const file = `${name}.txt`;
   if (!files.includes(file)) {
-    if (name.startsWith('calendar')) return; // en av de två räcker
+    if (name.startsWith('calendar')) return; // one of the two is enough
     throw new Error(`${file} saknas`);
   }
   const unzip = spawn('unzip', ['-p', zip, file], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -67,7 +67,7 @@ const from = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString()
 console.log('Plockar ut våra hållplatser …');
 const result = await buildTimetable({ stops, table, from });
 const found = Object.keys(result.stops).length;
-// En trasig eller halv fil ska aldrig ersätta en fungerande.
+// A broken or partial file must never replace a working one.
 if (found < stops.length / 2) stop(`Bara ${found} av ${stops.length} hållplatser hittades. Behåller den gamla filen.`);
 const json = `${JSON.stringify(result)}\n`;
 const target = here('../data/tidtabell.json');
