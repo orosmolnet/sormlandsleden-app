@@ -34,7 +34,7 @@ async function loadStages() {
   try {
     const response = await fetch('data/etapper.json');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return (await response.json()).stages;
+    return await response.json();
   } catch (error) {
     $('status').textContent = 'Leden kunde inte laddas. Kontrollera täckningen och försök igen.';
     $('status').classList.add('warning');
@@ -46,7 +46,8 @@ async function loadStages() {
     throw error;
   }
 }
-const stages = await loadStages();
+const { stages, fetched } = await loadStages();
+if (fetched) $('data-date').textContent = ` Leden och platserna hämtades ${new Date(`${fetched}T12:00`).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric' })}.`;
 for (const s of stages) {
   s.cum = measure(s.points);
   s.total = s.cum.at(-1);

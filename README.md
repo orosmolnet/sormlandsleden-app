@@ -19,9 +19,10 @@ Etappkartan is an unofficial hobby project with no connection to Föreningen Sö
 
 ## Privacy
 
-There are no accounts, cookies or analytics. Your position is only used while the app is visible, and it never leaves
-the phone. Completed stages are stored only on the phone. SL can see which stop you open, and GitHub, which hosts the
-site, may log visits.
+There are no accounts, cookies or analytics. Your position is only used while the app is visible, and your
+coordinates are never sent. Unless a stage is saved, map tiles for the area you look at are fetched from GitHub, which
+can then tell roughly where that is. Completed stages are stored only on the phone. SL can see which stop you open, and
+GitHub, which hosts the site, may log visits.
 
 ## Run locally
 
@@ -31,6 +32,8 @@ You need Node.js 22 or later and Python 3. The app itself has no build step and 
 npm start   # then open http://127.0.0.1:8080
 npm test
 ```
+
+Use a private window when you try out changes, since the browser otherwise shows its saved copy of the app.
 
 The base map and the timetable are generated files that are not in the repository. Without them the app still runs, but
 with an empty background and without departures outside SL. To create them:
@@ -46,7 +49,8 @@ with an empty background and without departures outside SL. To create them:
 
 `data/etapper.json` holds the stages and all places along them. `scripts/build.mjs` builds it from OpenStreetMap; the
 queries to run first are at the top of that file. Your own notes about places go in `data/noteringar.json` and are
-included in the next build.
+included in the next build. This is done by hand, so that the changes can be reviewed before they are published. Links to
+domains that no longer exist are left out. The date of the data is shown in the app.
 
 ## Publishing
 
@@ -54,8 +58,8 @@ GitHub Actions ([publicera.yml](.github/workflows/publicera.yml)) runs the tests
 push to `main` and once a night. It also downloads the timetable daily and rebuilds the base map monthly. The timetable
 needs the repository secret `GTFS_KEY`.
 
-**Bump the version of `CACHE` in `sw.js` whenever a file in the app changes.** Phones use their saved copy until the
-version changes. New files must also be added to `FILES` in the same place.
+Phones use their saved copy of the app until the version of `CACHE` in `sw.js` changes. The workflow sets it from the
+commit, so there is nothing to bump. New files must be added to `FILES` in `sw.js`.
 
 ## Project structure
 

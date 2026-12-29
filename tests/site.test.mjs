@@ -44,3 +44,10 @@ test('the new files are published, also those in a folder that starts with a dot
   assert.match(workflow, /\.well-known\/security\.txt/);
   assert.match(workflow, /include-hidden-files: true/);
 });
+test('each publication gets its own version, so that phones always receive the update', () => {
+  const [, version] = read('sw.js').match(/const CACHE = '(etapp-1-[^']+)'/);
+  assert.equal(version, 'etapp-1-local');
+  const workflow = read('.github/workflows/publicera.yml');
+  assert.ok(workflow.includes('sed -i "s/etapp-1-local/etapp-1-${GITHUB_SHA::12}/" ut/sw.js'));
+  assert.ok(workflow.includes('grep -q "etapp-1-${GITHUB_SHA::12}" ut/sw.js'));
+});

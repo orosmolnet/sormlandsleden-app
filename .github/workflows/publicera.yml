@@ -75,6 +75,9 @@ jobs:
         run: |
           mkdir ut
           cp -r index.html 404.html robots.txt sitemap.xml style.css sw.js manifest.webmanifest icon.svg icon.png js data vendor karta ut/
+          # A new version for each commit makes phones fetch the update.
+          sed -i "s/etapp-1-local/etapp-1-${GITHUB_SHA::12}/" ut/sw.js
+          grep -q "etapp-1-${GITHUB_SHA::12}" ut/sw.js
           # security.txt must have an end date. Every publication moves it forward, so that it never expires.
           mkdir ut/.well-known
           {

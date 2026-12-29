@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pickServices, formatHours } from '../scripts/services.mjs';
+import { dropDeadLinks, pickServices, formatHours } from '../scripts/services.mjs';
 
 const line = [[59, 18], [59.01, 18]];
 let id = 0;
@@ -49,4 +49,12 @@ test('the data: stage 1 has food and there are hostels along the trail', () => {
   const { stages } = JSON.parse(readFileSync(new URL('../data/etapper.json', import.meta.url)));
   assert.ok(stages.find((s) => s.ref === '1').services?.some((s) => s.kind === 'food'));
   assert.ok(stages.some((s) => s.services?.some((x) => x.type === 'hostel')));
+});
+test('links to domains that no longer exist are dropped, but not because of a temporary fault', async () => {
+  const fail = (code) => { throw Object.assign(new Error(code), { code }); };
+  const lookup = async (host) => ({ 'gone.se': () => fail('ENOTFOUND'), 'empty.se': () => fail('ENODATA'), 'busy.se': () => fail('ESERVFAIL'), 'works.se': () => ['1.2.3.4'] })[host]();
+  const services = ['gone', 'empty', 'busy', 'works'].map((name) => ({ name, web: `https://${name}.se/` }));
+  const dropped = await dropDeadLinks([{ services: [...services, { name: 'none' }] }], lookup);
+  assert.deepEqual(dropped.sort(), ['empty.se', 'gone.se']);
+  assert.deepEqual(services.map((s) => 'web' in s), [false, false, true, true]);
 });

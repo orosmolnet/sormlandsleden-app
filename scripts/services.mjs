@@ -71,3 +71,16 @@ export function pickServices(elements, points) {
   }
   return kept.sort((a, b) => a.along - b.along);
 }
+
+/** Removes links whose domain is gone, since anyone could register it. Changes stages and returns the hosts. */
+export async function dropDeadLinks(stages, lookup) {
+  const linked = stages.flatMap((s) => s.services).filter((s) => s.web);
+  const hosts = [...new Set(linked.map((s) => new URL(s.web).hostname))];
+  const dead = new Set();
+  await Promise.all(hosts.map(async (host) => {
+    // Other errors may be temporary, and then the link stays.
+    try { await lookup(host); } catch (error) { if (['ENOTFOUND', 'ENODATA'].includes(error.code)) dead.add(host); }
+  }));
+  for (const s of linked) if (dead.has(new URL(s.web).hostname)) delete s.web;
+  return [...dead];
+}

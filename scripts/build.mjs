@@ -12,12 +12,13 @@
 //            nwr["tourism"~"^(hostel|hotel|guest_house|motel|camp_site|chalet|wilderness_hut|alpine_hut)$"];);out center tags;
 // sl.json is https://transport.integration.sl.se/v1/sites and is only used to mark
 // which stops SL has departures for. None of its content is stored.
+import { resolve4 } from 'node:dns/promises';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { distance } from '../js/geo.js';
 import { pickPlaces } from './places.mjs';
 import { buildRoute } from './route.mjs';
 import { pickStops } from './stops.mjs';
-import { pickServices } from './services.mjs';
+import { dropDeadLinks, pickServices } from './services.mjs';
 import { matchSite } from '../js/departures.js';
 
 const MAX_GAP = 50; // larger gaps than this must be reviewed by a human
@@ -45,6 +46,8 @@ const stages = read(here('etapper.json')).map(({ ref, relation: id, from, to, st
   return { ref, from, to, relation: id, officialKm, points, places: pickPlaces(near(elements), points, notes), stops, services: pickServices(near(serviceElements), points) };
 });
 
+const dead = await dropDeadLinks(stages, resolve4);
+if (dead.length) console.log(`Länkar till domäner som inte finns är borttagna: ${dead.join(', ')}`);
 const fetched = trail.osm3s.timestamp_osm_base.slice(0, 10);
 writeFileSync(here('../data/etapper.json'), JSON.stringify({ fetched, stages }) + '\n');
 const count = (kind) => new Set(stages.flatMap((s) => s.places.filter((p) => p.kind === kind).map((p) => p.id))).size;

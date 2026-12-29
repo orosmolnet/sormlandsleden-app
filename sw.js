@@ -1,6 +1,6 @@
 // Saves the app and the trail line on the phone so that they work without coverage.
 // The base map is saved stage by stage on request, see js/savemap.js.
-const CACHE = 'etapp-1-v19';
+const CACHE = 'etapp-1-local';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon.png', 'data/etapper.json',
   'js/app.js', 'js/geo.js', 'js/status.js', 'js/places.js', 'js/stops.js', 'js/departures.js', 'js/timetable.js', 'js/cache.js', 'js/services.js',
@@ -19,7 +19,7 @@ self.addEventListener('activate', (event) => {
   })());
 });
 // Saved copy first, so that the app opens right away even with poor coverage.
-// Bump the version in CACHE when any file changes, otherwise phones will not get the update.
+// Phones get an update when CACHE changes. The workflow replaces "local" with the commit when publishing.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith(caches.open(CACHE).then(async (c) => (await c.match(event.request.mode === 'navigate' ? './' : event.request, { ignoreSearch: true })) ?? fetch(event.request)));
