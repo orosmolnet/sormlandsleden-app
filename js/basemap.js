@@ -89,7 +89,7 @@ const source = {
 export function addBasemap(map) {
   const layer = P.leafletLayer({
     url: source, flavor: 'light', lang: 'sv', maxDataZoom: 14, maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://protomaps.com">Protomaps</a>',
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <button type="button" id="open-about">Om kartan (inofficiell)</button>',
   });
   layer.paintRules = rules(); // efter flavor, som annars väljer sin egen stil. Namnen på kartan behåller vi därifrån.
   layer.backgroundColor = '#f3efe4';

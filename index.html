@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17603a">
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://transport.integration.sl.se">
   <title>Etappkartan – Sörmlandsleden, etapp för etapp</title>
@@ -26,9 +27,14 @@
   <div id="map" role="region" aria-label="Karta över leden"></div>
   <main id="panel" class="folded">
     <div class="bar">
+      <div class="stage-pick">
+        <span id="stage-title" aria-hidden="true"></span>
+        <label for="stage" class="visually-hidden">Välj etapp</label>
+        <select id="stage"></select>
+      </div>
       <button id="toggle" type="button" aria-expanded="false" aria-controls="choices">
         <span id="bar-title">Etappkartan</span>
-        <span id="bar-menu">Meny</span>
+        <span id="bar-menu" class="visually-hidden">Meny</span>
         <span id="bar-info"></span>
       </button>
       <button id="locate" class="primary" type="button">
@@ -38,8 +44,6 @@
     </div>
     <button id="nearest" type="button" hidden></button>
     <div id="choices">
-    <label for="stage" class="visually-hidden">Etapp</label>
-    <select id="stage"></select>
     <div class="route-row">
       <p id="route"></p>
       <button id="show-numbers" type="button">Visa gått och kvar</button>
@@ -92,6 +96,22 @@
         <button>Läs in</button>
       </form>
     </details>
+  </dialog>
+  <dialog id="about" aria-labelledby="about-title">
+    <header>
+      <h1 id="about-title">Om kartan</h1>
+      <form method="dialog"><button>Stäng</button></form>
+    </header>
+    <p><strong>Etappkartan är inofficiell</strong> och har ingen koppling till Föreningen Sörmlandsleden, som sköter leden.</p>
+    <p>Kartan kan vara fel eller gammal. Följ alltid markeringarna längs leden, och kontrollera eldningsförbud och lokala regler. Vattnet är inte kontrollerat.</p>
+    <h2>Stöd leden</h2>
+    <p>Sörmlandsleden sköts till stor del av ideella krafter. Hos <a href="https://www.sormlandsleden.se/" target="_blank" rel="noopener">föreningen</a> kan du bli medlem och se aktuell information. Ser du ett fel längs leden kan du <a href="https://www.sormlandsleden.se/felrapport/" target="_blank" rel="noopener">rapportera det till dem</a>.</p>
+    <h2>Källor</h2>
+    <p>Leden, platserna och kartan kommer från <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> och är bearbetade. Licens: <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License</a>. <a href="https://github.com/orosmolnet/sormlandsleden-app/tree/main/data" target="_blank" rel="noopener">Hämta datan</a>. Kartrutorna kommer från <a href="https://protomaps.com" target="_blank" rel="noopener">Protomaps</a>.</p>
+    <p>Avgångar och tidtabeller kommer från SL och Samtrafiken via <a href="https://www.trafiklab.se" target="_blank" rel="noopener">Trafiklab.se</a>.</p>
+    <h2>Din integritet</h2>
+    <p>Din position och dina kryss stannar i mobilen. SL kan se vilken hållplats du öppnar. Webbplatsen ligger hos GitHub, som kan logga besök.</p>
+    <p><a href="https://github.com/orosmolnet/sormlandsleden-app/issues" target="_blank" rel="noopener">Rapportera ett fel i appen</a></p>
   </dialog>
 </body>
 </html>

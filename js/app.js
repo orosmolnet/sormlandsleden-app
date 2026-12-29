@@ -72,6 +72,10 @@ const map = L.map('map', { zoomControl: false });
 L.control.zoom({ position: 'topright', zoomInTitle: 'Zooma in', zoomOutTitle: 'Zooma ut' }).addTo(map);
 map.attributionControl.setPrefix(false);
 addBasemap(map);
+// Leaflet ritar om texten i hörnet ibland, så klicket fångas på behållaren.
+map.attributionControl.getContainer().addEventListener('click', (event) => {
+  if (event.target.id === 'open-about') $('about').showModal();
+});
 const showSaveButton = addSaveButton(map, (text) => { $('announce').textContent = text; });
 // Hela leden som tunna linjer under den valda etappen. Tryck på en för att välja den.
 map.createPane('others').style.zIndex = 390;
@@ -299,7 +303,7 @@ function render() {
 
   const route = reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`;
   $('route').textContent = `${isSide(trail) ? 'Sidoetapp' : 'Huvudled'} · ${km(total)}${reversed ? ` · mot ${trail.from}` : ''}`;
-  $('bar-title').textContent = `${trail.ref}. ${route}`;
+  $('bar-title').textContent = $('stage-title').textContent = `${trail.ref}. ${route}`;
   const bar = barText({ kind, text, ...numbers, length: km(total) });
   $('bar-info').textContent = bar.text;
   $('bar-info').classList.toggle('warning', bar.warning);

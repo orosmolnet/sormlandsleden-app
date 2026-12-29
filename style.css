@@ -6,6 +6,9 @@
   --accent: #17603a;
   --on-accent: #fff;
   --warning: #9a3412;
+  --brand: #17603a; /* samma i ljust och mörkt läge */
+  --left: max(1rem, env(safe-area-inset-left, 0px));
+  --right: max(1rem, env(safe-area-inset-right, 0px));
 
   @media (prefers-color-scheme: dark) {
     --surface: #161c18;
@@ -44,8 +47,8 @@ body {
   max-width: calc(100% - 5rem);
   padding: 0.25rem 0.5rem;
   border-radius: 0.5rem;
-  background: rgb(255 255 255 / 0.85);
-  color: #1c241f;
+  background: var(--brand);
+  color: #fff;
   pointer-events: none;
 }
 #brand h1 { margin: 0; font-size: 0.9375rem; line-height: 1.2; }
@@ -62,56 +65,65 @@ main {
   padding: 0 max(1rem, env(safe-area-inset-right, 0px)) max(0.875rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
 }
 
-/* Raden överst i panelen ligger kvar när man rullar. */
-.bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 0.5rem; padding: 0.875rem 0 0.625rem; background: var(--surface); }
+/* Den gröna raden överst i panelen ligger kvar när man rullar. Etappen är panelens titel. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 calc(-1 * var(--right)) 0.5rem calc(-1 * var(--left));
+  padding: 0.625rem var(--right) 0.625rem var(--left);
+  background: var(--brand);
+  color: #fff;
+}
+.bar :focus-visible { outline-color: #fff; }
+/* Titeln är vanlig text, så att långa namn radbryts. Den riktiga väljaren ligger osynlig ovanpå. */
+.stage-pick { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; border-radius: 0.375rem; }
+#stage-title, #bar-title { font-size: 1.25rem; font-weight: 700; line-height: 1.2; }
+.stage-pick::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border: solid; border-width: 0 2px 2px 0; rotate: 45deg; }
+.stage-pick:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 #toggle { display: none; }
+#locate { flex: none; border-color: #fff; background: #fff; color: var(--brand); }
 #locate svg { display: none; width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #nearest { width: 100%; margin-bottom: 0.625rem; }
 
 /* Stående mobil: panelen går att fälla in, så att kartan får nästan hela skärmen. */
 @media (max-width: 40rem) and (orientation: portrait) {
-  .bar { align-items: center; padding: 0.75rem 0 0.375rem; }
+  .bar { gap: 0.5rem; padding-top: 0.875rem; }
+  .bar::before { content: ""; position: absolute; top: 0.3125rem; left: calc(50% - 1.25rem); width: 2.5rem; height: 0.25rem; border-radius: 1rem; background: rgb(255 255 255 / 0.5); }
   #toggle {
     position: relative;
     display: block;
-    flex: 1;
-    min-width: 0;
-    padding: 0.25rem 1.75rem 0.25rem 0;
+    flex: none;
+    width: 2.75rem;
+    padding: 0;
     border: 0;
     text-align: left;
     touch-action: none; /* svepet ska fälla panelen, inte rulla sidan */
   }
-  #toggle::before { content: ""; position: absolute; top: -0.5rem; left: calc(50% + 1.75rem); width: 2.5rem; height: 0.25rem; margin-left: -1.25rem; border-radius: 1rem; background: var(--line); }
-  #toggle::after { content: ""; position: absolute; right: 0.5rem; top: calc(50% - 0.125rem); width: 0.625rem; height: 0.625rem; border: solid var(--muted); border-width: 2px 0 0 2px; rotate: 45deg; }
-  #toggle[aria-expanded="true"]::after { top: calc(50% - 0.5rem); rotate: 225deg; }
-  #bar-title { display: block; font-weight: 600; line-height: 1.25; }
-  #bar-info { display: block; font-size: 0.9375rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  #bar-info.warning { color: var(--warning); font-weight: 600; }
-  /* Etappen står i väljaren direkt under när menyn är öppen. */
-  #bar-menu { display: block; font-weight: 600; }
-  .folded #bar-menu, main:not(.folded) #bar-title { display: none; }
-  main:not(.folded) #bar-info { display: none; } /* samma sak står utförligare nedanför */
-  .folded #choices { display: none; }
+  /* Kryss när menyn är öppen, så att det inte liknar pilen för att byta etapp. */
+  #toggle::after { content: "✕"; content: "✕" / ""; position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.25rem; }
+  .folded #toggle { flex: 1; width: auto; min-width: 0; padding-right: 2.5rem; }
+  .folded #toggle::after { content: ""; inset: calc(50% - 0.125rem) 1rem auto auto; width: 0.625rem; height: 0.625rem; border: solid; border-width: 2px 0 0 2px; rotate: 45deg; }
+  #bar-title, #bar-info { display: block; }
+  #bar-info { font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+  #bar-info.warning { color: #ffd8a8; font-weight: 600; }
+  main:not(.folded) :is(#bar-title, #bar-info), .folded .stage-pick, .folded #choices { display: none; }
   body:has(main:not(.folded)) #brand { display: none; } /* kartan är liten då */
-  main.folded { padding-bottom: max(0.375rem, env(safe-area-inset-bottom, 0px)); }
-  #locate { flex: none; min-width: 3rem; padding: 0.5rem; }
+  main.folded { padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--brand); color: #fff; }
+  .folded .bar { margin-bottom: 0; }
+}
+/* På mobil är positionsknappen bara en symbol. Namnet finns kvar för skärmläsare. */
+@media ((max-width: 40rem) and (orientation: portrait)) or ((orientation: landscape) and (max-height: 32rem)) {
+  #locate { min-width: 2.75rem; padding: 0.375rem; }
   #locate svg { display: block; }
   #locate svg + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
 label { display: block; font-size: 0.875rem; color: var(--muted); }
-select {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.25rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-overflow: ellipsis;
-}
 /* Vad linjerna på kartan betyder. Samma färger som i js/trailstyle.js, på ljus botten som kartans. */
 .key { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.75rem 0 0; font-size: 0.875rem; color: var(--muted); }
 .key span { display: flex; align-items: center; gap: 0.375rem; }
@@ -121,11 +133,14 @@ select {
 .key .key-side::before { background: repeating-linear-gradient(90deg, #7e22ce 0 7px, transparent 7px 10.5px) center / 100% 4px no-repeat #f3efe4; }
 .route-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 1rem; min-height: 2.75rem; }
 #route { margin: 0; color: var(--muted); }
-#show-numbers { padding-inline: 0; border: 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+#choices #show-numbers { padding-inline: 0; border: 0; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
 #note { margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--muted); }
 
-#filter { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.375rem 0 0.625rem; }
-.chip { flex: 1 1 auto; padding: 0.25rem 0.5rem; font-size: 0.875rem; color: var(--muted); }
+#filter { display: flex; flex-wrap: wrap; gap: 0.5rem 0.375rem; margin: 0.25rem 0 0.5rem; }
+.chip { flex: 1 1 auto; color: var(--muted); }
+/* Mindre knappar i menyn. Ytan runt om går också att trycka på, så att de är lätta att träffa. */
+#choices button { position: relative; min-height: 2.25rem; padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+#choices button::after { content: ""; position: absolute; inset: -4px -3px; }
 /* Samma färg som ikonerna på kartan. Bocken gör att läget syns även utan färg. */
 .chip[aria-pressed="true"] { border-color: var(--chip); background: var(--chip); color: #fff; font-weight: 600; }
 .chip[aria-pressed="true"]::before { content: "✓ "; }
@@ -138,7 +153,7 @@ select {
 
 /* Gångna etapper */
 .done-row { display: flex; gap: 0.5rem; margin: 0.5rem 0; }
-.done-row button { flex: 1 1 0; padding: 0.25rem 0.5rem; font-size: 0.875rem; }
+.done-row button { flex: 1 1 0; }
 #done[aria-pressed="true"] { border-color: #17603a; background: #17603a; color: #fff; font-weight: 600; }
 #open-list progress { height: 0.375rem; margin-top: 0.25rem; }
 progress {
@@ -228,6 +243,11 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .save-map::after { content: ""; position: absolute; inset: -6px; } /* klickytan är 44 px hög, fast knappen är mindre */
 .save-map:disabled { color: #17603a; cursor: default; }
 .leaflet-bottom .save-map { margin-bottom: 1.75rem; } /* fri från texten om källor */
+
+#open-about { position: relative; min-height: 0; padding: 0; border: 0; color: #0078a8; font: inherit; }
+#open-about::after { content: ""; position: absolute; inset: -6px 0; }
+#open-about:hover { text-decoration: underline; }
+#about a { color: var(--accent); }
 
 /* Klickytan är 44 px, men själva ikonen ritas mindre så att kartan syns. */
 .place { display: grid; place-items: center; }
