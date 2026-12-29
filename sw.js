@@ -1,6 +1,6 @@
 // Saves the app and the trail line on the phone so that they work without coverage.
 // The base map is saved stage by stage on request, see js/savemap.js.
-const CACHE = 'etapp-1-v17';
+const CACHE = 'etapp-1-v18';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon.png', 'data/etapper.json',
   'js/app.js', 'js/geo.js', 'js/status.js', 'js/places.js', 'js/stops.js', 'js/departures.js', 'js/timetable.js', 'js/cache.js', 'js/services.js',

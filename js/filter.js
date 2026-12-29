@@ -5,7 +5,7 @@ export const CATEGORIES = [
   { key: 'fire', label: 'Eldstad' },
   { key: 'transit', label: 'Buss & tåg' },
   { key: 'food', label: 'Mat' },
-  { key: 'sleep', label: 'Sova' },
+  { key: 'sleep', label: 'Boende' },
 ];
 const DEFAULT = ['water'];
 

@@ -46,7 +46,7 @@
     <div id="choices">
     <div class="route-row">
       <p id="route"></p>
-      <button id="show-numbers" type="button">Visa gått och kvar</button>
+      <button id="show-numbers" type="button">Hur långt har jag kvar?</button>
     </div>
     <p id="note" hidden></p>
     <dl id="numbers" hidden>
@@ -56,7 +56,7 @@
     <p id="status"></p>
     <div id="filter" role="group" aria-label="Visa på kartan"></div>
     <div class="done-row">
-      <button id="done" type="button" aria-pressed="false">Markera som gången</button>
+      <button id="done" type="button" aria-pressed="false">Markera som genomförd</button>
       <button id="open-list" type="button">Mina etapper <span id="done-short"></span><progress id="done-bar-small" max="62" value="0" aria-hidden="true"></progress></button>
     </div>
     <p id="announce" class="visually-hidden" role="status"></p>
@@ -79,8 +79,8 @@
     </div>
     <p id="main-summary"></p>
     <progress id="done-bar" max="62" value="0" aria-labelledby="main-summary"></progress>
-    <label class="switch"><input id="show-done" type="checkbox"> <span>Visa gångna etapper i grönt på kartan</span></label>
-    <p class="key"><span class="key-main">Huvudled</span> <span class="key-side">Sidoetapp</span> <span class="key-done">Gått</span></p>
+    <label class="switch"><input id="show-done" type="checkbox"> <span>Visa genomförda etapper i grönt på kartan</span></label>
+    <p class="key"><span class="key-main">Huvudled</span> <span class="key-side">Sidoetapp</span> <span class="key-done">Genomförd</span></p>
     <h2>Huvudleden</h2>
     <ul id="main-stages"></ul>
     <h2 id="side-summary">Sidoetapper</h2>

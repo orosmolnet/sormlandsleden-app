@@ -85,7 +85,7 @@ for (const s of stages) {
     const box = document.createElement('div');
     box.appendChild(document.createElement('strong')).textContent = `${isSide(s) ? 'Sidoetapp' : 'Etapp'} ${s.ref}`;
     box.appendChild(document.createElement('p')).textContent = `${s.from} → ${s.to}, ${km(s.total)}`;
-    if (done.has(s.ref)) box.appendChild(document.createElement('p')).textContent = '✓ Gången';
+    if (done.has(s.ref)) box.appendChild(document.createElement('p')).textContent = '✓ Genomförd';
     if (s !== trail) {
       const button = box.appendChild(document.createElement('button'));
       button.type = 'button';
@@ -308,7 +308,7 @@ function render() {
   $('bar-info').textContent = bar.text;
   $('bar-info').classList.toggle('warning', bar.warning);
   const isDone = done.has(trail.ref);
-  $('done').textContent = isDone ? '✓ Gången' : 'Markera som gången';
+  $('done').textContent = isDone ? '✓ Genomförd' : 'Markera som genomförd';
   $('done').setAttribute('aria-pressed', isDone);
   // When walking a completed stage again, show today's walk instead: orange remaining, green walked.
   const green = showDone && isDone && along == null;
