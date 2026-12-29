@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://transport.integration.sl.se">
-  <title>Etappkartan – vandra Sörmlandsleden</title>
+  <title>Etappkartan – Sörmlandsleden, etapp för etapp</title>
+  <meta property="og:title" content="Etappkartan – Sörmlandsleden, etapp för etapp">
+  <meta property="og:description" content="Karta med vatten, vindskydd, bussar och mat längs leden. Fungerar utan täckning. Inofficiell.">
   <meta name="description" content="Se var på Sörmlandsleden du är och hur långt du har kvar. Inofficiell karta.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,12 +19,16 @@
   <script src="js/app.js" type="module"></script>
 </head>
 <body>
+  <header id="brand">
+    <h1>Etappkartan</h1>
+    <p>Sörmlandsleden, etapp för etapp</p>
+  </header>
   <div id="map" role="region" aria-label="Karta över leden"></div>
   <main id="panel" class="folded">
-    <h1 class="visually-hidden">Etappkartan för Sörmlandsleden</h1>
     <div class="bar">
       <button id="toggle" type="button" aria-expanded="false" aria-controls="choices">
         <span id="bar-title">Etappkartan</span>
+        <span id="bar-menu">Meny</span>
         <span id="bar-info"></span>
       </button>
       <button id="locate" class="primary" type="button">
@@ -32,12 +38,11 @@
     </div>
     <button id="nearest" type="button" hidden></button>
     <div id="choices">
-    <div id="filter" role="group" aria-label="Visa på kartan"></div>
-    <p id="counts"></p>
-    <p class="key"><span class="key-main">Huvudled</span> <span class="key-side">Sidoetapp</span> <span class="key-done">Gått</span></p>
     <label for="stage">Etapp</label>
     <select id="stage"></select>
     <p id="route"></p>
+    <div id="filter" role="group" aria-label="Visa på kartan"></div>
+    <p class="key"><span class="key-main">Huvudled</span> <span class="key-side">Sidoetapp</span> <span class="key-done">Gått</span></p>
     <div class="done-row">
       <button id="done" type="button" aria-pressed="false">Markera som gången</button>
       <button id="open-list" type="button">Mina etapper <span id="done-short"></span><progress id="done-bar-small" max="62" value="0" aria-hidden="true"></progress></button>

@@ -108,12 +108,11 @@ const me = L.circleMarker([59, 17], { pane: 'me', radius: 9, color: '#fff', weig
 // --- Ikoner och filter ---
 const icons = createIcons(map, () => { follow = false; });
 const filter = readFilter(load(FILTER));
-const chips = CATEGORIES.map(({ key, label }) => {
+CATEGORIES.forEach(({ key, label }) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `chip chip-${key}`;
-  button.append(label, ' ');
-  const count = button.appendChild(document.createElement('span'));
+  button.textContent = label;
   button.setAttribute('aria-pressed', filter.has(key));
   button.addEventListener('click', () => {
     if (!filter.delete(key)) filter.add(key);
@@ -122,7 +121,6 @@ const chips = CATEGORIES.map(({ key, label }) => {
     icons.show(filter);
   });
   $('filter').append(button);
-  return { key, count };
 });
 
 // --- Gångna etapper ---
@@ -375,7 +373,9 @@ function where({ along: target, offset }, stage) {
 // --- Byta etapp ---
 const CREATE = { place: placeIcon, stop: stopIcon, service: serviceIcon };
 function fitStage() {
-  map.fitBounds(line.getBounds(), { padding: [24, 24], animate: false });
+  // Upptill behövs plats för etiketten Start eller Mål, och för namnet på kartan när det syns.
+  const top = 50 + ($('brand').offsetHeight && $('brand').offsetHeight + 10);
+  map.fitBounds(line.getBounds(), { paddingTopLeft: [24, top], paddingBottomRight: [24, 24], animate: false });
   stageView = map.getZoom();
 }
 function selectStage(ref) {
@@ -396,14 +396,10 @@ function selectStage(ref) {
   firstEnd.setLatLng(points[0]);
   lastEnd.setLatLng(points.at(-1));
   fitStage(); // före ikonerna, som behöver en färdig kartvy
-  const all = allItems(stages, trail);
-  icons.set(all.map(({ type, category, item, stage }) => ({
+  icons.set(allItems(stages, trail).map(({ type, category, item, stage }) => ({
     category, pos: item.pos, create: () => CREATE[type](item, (x) => where(x, stage)),
   })));
   icons.show(filter);
-  // Antalet gäller den valda etappen. Det visar direkt om etappen saknar till exempel boende.
-  for (const { key, count } of chips) count.textContent = all.filter((i) => i.stage === trail && i.category === key).length;
-  $('counts').textContent = `Ikonerna visas för hela leden. Antalen gäller etapp ${trail.ref}.`;
   showSaveButton(trail.ref);
   if (fix) placeOnTrail();
   render();
