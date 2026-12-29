@@ -60,19 +60,21 @@ async function* table(name, columns) {
 }
 
 const { stages } = JSON.parse(readFileSync(here('../data/etapper.json'), 'utf8'));
-const stops = [...new Map(stages.flatMap((s) => s.stops).filter((s) => !s.sl).map((s) => [`${s.mode} ${s.pos}`, s])).values()];
+const stops = [...new Map(stages.flatMap((s) => s.stops).map((s) => [`${s.mode} ${s.pos}`, s])).values()];
 const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
 const from = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
 
 console.log('Plockar ut våra hållplatser …');
 const result = await buildTimetable({ stops, table, from });
-const found = Object.keys(result.stops).length;
+const has = (s) => Boolean(result.stops[`${s.mode} ${s.pos.join(' ')}`]);
+const own = stops.filter((s) => !s.sl); // the stops that have no times at all without this file
+const found = own.filter(has).length;
 // A broken or partial file must never replace a working one.
-if (found < stops.length / 2) stop(`Bara ${found} av ${stops.length} hållplatser hittades. Behåller den gamla filen.`);
+if (found < own.length / 2) stop(`Bara ${found} av ${own.length} hållplatser hittades. Behåller den gamla filen.`);
 const json = `${JSON.stringify(result)}\n`;
 const target = here('../data/tidtabell.json');
 writeFileSync(here('../data/tidtabell.json.ny'), json);
 renameSync(here('../data/tidtabell.json.ny'), target);
-console.log(`${found} av ${stops.length} hållplatser, ${Math.round(json.length / 1024)} kB (${Math.round(gzipSync(json).length / 1024)} kB komprimerat)`);
-const missing = stops.filter((s) => !result.stops[`${s.mode} ${s.pos.join(' ')}`]);
+console.log(`${found} av ${own.length} hållplatser utanför SL, och ${stops.filter((s) => s.sl && has(s)).length} hos SL med andra bolag, ${Math.round(json.length / 1024)} kB (${Math.round(gzipSync(json).length / 1024)} kB komprimerat)`);
+const missing = own.filter((s) => !has(s));
 if (missing.length) console.log(`Saknas: ${missing.map((s) => s.name).join(', ')}`);

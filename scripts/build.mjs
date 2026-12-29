@@ -12,7 +12,7 @@
 //            nwr["tourism"~"^(hostel|hotel|guest_house|motel|camp_site|chalet|wilderness_hut|alpine_hut)$"];);out center tags;
 // sl.json is https://transport.integration.sl.se/v1/sites and is only used to mark
 // which stops SL has departures for. None of its content is stored.
-import { resolve4 } from 'node:dns/promises';
+import { resolve4, resolve6 } from 'node:dns/promises';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { distance } from '../js/geo.js';
 import { pickPlaces } from './places.mjs';
@@ -46,7 +46,9 @@ const stages = read(here('etapper.json')).map(({ ref, relation: id, from, to, st
   return { ref, from, to, relation: id, officialKm, points, places: pickPlaces(near(elements), points, notes), stops, services: pickServices(near(serviceElements), points) };
 });
 
-const dead = await dropDeadLinks(stages, resolve4);
+// ENODATA means that the domain exists but has no IPv4 address. It may still have an IPv6 address.
+const lookup = (host) => resolve4(host).catch((error) => { if (error.code === 'ENODATA') return resolve6(host); throw error; });
+const dead = await dropDeadLinks(stages, lookup);
 if (dead.length) console.log(`Länkar till domäner som inte finns är borttagna: ${dead.join(', ')}`);
 const fetched = trail.osm3s.timestamp_osm_base.slice(0, 10);
 writeFileSync(here('../data/etapper.json'), JSON.stringify({ fetched, stages }) + '\n');

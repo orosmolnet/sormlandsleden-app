@@ -109,3 +109,13 @@ test('if the answer is broken twice it is an error, not "no departures"', async 
   const sl = answers({}, {});
   await assert.rejects(departures.getLiveDepartures('/x', sl.get, noWait), { busy: true });
 });
+test('departures from other companies are merged by time, and replace the buses at a station', () => {
+  const other = (at, text) => ({ at, time: at.slice(11), planned: at.slice(11), text, cancelled: false, day: '', timetable: true });
+  const bus = dep({ line: { designation: '161', transport_mode: 'BUS' }, destination: 'Bagarmossen' });
+  const list = (departures, ...others) => upcoming({ departures }, 'train', '2026-12-27', others).map((d) => `${d.time} ${d.text}`);
+  assert.deepEqual(list([bus], other('2026-12-27T21:00', 'Mälartåg 2168 mot Västerås')), ['21:00 Mälartåg 2168 mot Västerås']);
+  assert.deepEqual(list([dep(), bus], other('2026-12-27T20:30', 'SJ 400 mot Göteborg')), ['20:30 SJ 400 mot Göteborg', '20:46 Tunnelbana 17 mot Skarpnäck']);
+  // The same trip in both sources is shown once, with the live time.
+  assert.deepEqual(list([dep()], other('2026-12-27T20:44', 'Tåg 17 mot Skarpnäck')), ['20:46 Tunnelbana 17 mot Skarpnäck']);
+  assert.deepEqual(list([bus]), ['20:46 Buss 161 mot Bagarmossen']);
+});

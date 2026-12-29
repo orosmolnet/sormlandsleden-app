@@ -13,7 +13,8 @@ Etappkartan is an unofficial hobby project with no connection to Föreningen Sö
 - Your position on the trail, with distance walked and remaining. "Börja här" (start here) counts from where you
   are, and can be pressed before you reach the trail.
 - Water, shelters, fire places, public transport, food and lodging along the whole trail, with a filter for what to show.
-- Departures: live from SL in the Stockholm region, otherwise from a timetable.
+- Departures: live from SL in the Stockholm region, otherwise from a timetable. Stops that SL shares with other companies
+  show both.
 - "Mina etapper" (my stages): tick off completed stages, see your progress and copy a backup link.
 - Works offline once opened. The base map is saved on the phone one stage at a time, on request.
 
@@ -56,7 +57,11 @@ domains that no longer exist are left out. The date of the data is shown in the 
 
 GitHub Actions ([publicera.yml](.github/workflows/publicera.yml)) runs the tests and publishes to GitHub Pages on every
 push to `main` and once a night. It also downloads the timetable daily and rebuilds the base map monthly. The timetable
-needs the repository secret `GTFS_KEY`.
+needs the repository secret `GTFS_KEY`. If a download or build fails, the previous result is published and the next run
+tries again.
+
+GitHub pauses the nightly run after 60 days without activity in the repository. It has to be enabled again under Actions,
+otherwise departures outside SL disappear after about a month.
 
 Phones use their saved copy of the app until the version of `CACHE` in `sw.js` changes. The workflow sets it from the
 commit, so there is nothing to bump. New files must be added to `FILES` in `sw.js`.

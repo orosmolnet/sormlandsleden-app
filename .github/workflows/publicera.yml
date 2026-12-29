@@ -34,29 +34,36 @@ jobs:
           echo "idag=$(TZ=Europe/Stockholm date +%F)" >> "$GITHUB_OUTPUT"
           echo "manad=$(TZ=Europe/Stockholm date +%Y-%m)" >> "$GITHUB_OUTPUT"
       # Trafiklab allows 50 downloads a month, so the file of the day is reused when the code changes.
-      # If the download fails, the latest one that worked is used.
+      # If the download fails, the latest one that worked is used. It is not saved as today's, so the next run tries again.
       - id: sparad
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: data/tidtabell.json
-          key: tidtabell-${{ hashFiles('data/etapper.json', 'scripts/timetable.mjs') }}-${{ steps.datum.outputs.idag }}
-          restore-keys: tidtabell-${{ hashFiles('data/etapper.json', 'scripts/timetable.mjs') }}-
+          key: tidtabell-${{ hashFiles('data/etapper.json', 'scripts/hamta-tidtabell.mjs', 'scripts/timetable.mjs', 'js/cache.js', 'js/departures.js', 'js/geo.js', 'js/timetable.js') }}-${{ steps.datum.outputs.idag }}
+          restore-keys: tidtabell-${{ hashFiles('data/etapper.json', 'scripts/hamta-tidtabell.mjs', 'scripts/timetable.mjs', 'js/cache.js', 'js/departures.js', 'js/geo.js', 'js/timetable.js') }}-
       - name: Download the timetable
+        id: hamta
         if: steps.sparad.outputs.cache-hit != 'true'
         env:
           GTFS_KEY: ${{ secrets.GTFS_KEY }}
         run: |
-          node scripts/hamta-tidtabell.mjs || {
-            test -f data/tidtabell.json && echo "::warning::Tidtabellen kunde inte hämtas. Den förra används."
-          }
+          if node scripts/hamta-tidtabell.mjs; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else test -f data/tidtabell.json && echo "::warning::Tidtabellen kunde inte hämtas. Den förra används."
+          fi
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.hamta.outputs.ok == 'true'
+        with:
+          path: data/tidtabell.json
+          key: tidtabell-${{ hashFiles('data/etapper.json', 'scripts/hamta-tidtabell.mjs', 'scripts/timetable.mjs', 'js/cache.js', 'js/departures.js', 'js/geo.js', 'js/timetable.js') }}-${{ steps.datum.outputs.idag }}
       # The map is rebuilt every month, or when the stages or the build scripts change.
       - id: karta
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: karta
-          key: karta-${{ hashFiles('data/etapper.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs') }}-${{ steps.datum.outputs.manad }}
-          restore-keys: karta-${{ hashFiles('data/etapper.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs') }}-
+          key: karta-${{ hashFiles('data/etapper.json', 'package-lock.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs', 'js/geo.js') }}-${{ steps.datum.outputs.manad }}
+          restore-keys: karta-${{ hashFiles('data/etapper.json', 'package-lock.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs', 'js/geo.js') }}-
       - name: Build the map
+        id: bygg
         if: steps.karta.outputs.cache-hit != 'true'
         env:
           PMTILES: ${{ runner.temp }}/pmtiles
@@ -68,9 +75,14 @@ jobs:
             npm ci --ignore-scripts &&
             node scripts/bygg-karta.mjs
           }
-          bygg || {
-            test -f karta/index.json && echo "::warning::Kartan kunde inte byggas. Den förra används."
-          }
+          if bygg; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else test -f karta/index.json && echo "::warning::Kartan kunde inte byggas. Den förra används."
+          fi
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.bygg.outputs.ok == 'true'
+        with:
+          path: karta
+          key: karta-${{ hashFiles('data/etapper.json', 'package-lock.json', 'scripts/karta.mjs', 'scripts/bygg-karta.mjs', 'js/geo.js') }}-${{ steps.datum.outputs.manad }}
       - name: Collect the files to publish
         run: |
           mkdir ut

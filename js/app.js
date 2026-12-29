@@ -180,7 +180,8 @@ let lastKind = '';
 // Close to the trail, show the position up close. Otherwise show both the position and the whole stage.
 function showMe() {
   stageView = null;
-  if (fix.offset > 1000) map.fitBounds(line.getBounds().extend(fix.pos), { padding: [24, 24] });
+  // pad(0) gives a copy, since extend would otherwise change the bounds of the line itself.
+  if (fix.offset > 1000) map.fitBounds(line.getBounds().pad(0).extend(fix.pos), { padding: [24, 24] });
   else map.setView(fix.pos, Math.max(map.getZoom(), 15));
 }
 
@@ -350,7 +351,8 @@ $('start').addEventListener('click', () => {
 $('reverse').addEventListener('click', () => {
   settings.reversed = !settings.reversed;
   // Turning around after "Börja här" restarts the count from the spot where you turned.
-  if (settings.startAlong != null) settings.startAlong = along;
+  // Until the position is known, the saved spot is kept.
+  if (settings.startAlong != null && along != null) settings.startAlong = along;
   save();
   render();
 });

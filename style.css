@@ -278,6 +278,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-v
 .leaflet-popup-content :is(small, em) { display: block; color: #56615a; }
 .cancelled :is(b, span) { text-decoration: line-through; }
 .leaflet-popup-content .cancelled em { color: #9a3412; font-style: normal; font-weight: 600; }
+.leaflet-popup-content .old { color: #9a3412; font-weight: 600; }
 .leaflet-popup-content .source { font-size: 0.8125rem; color: #56615a; }
 .place:focus-visible { outline: 3px solid #1c241f; border-radius: 50%; }
 .leaflet-popup-content .contact { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }

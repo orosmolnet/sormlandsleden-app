@@ -62,8 +62,9 @@ export function createStageList({ stages, done, km, onChange }) {
 
   // When a link with a backup is opened we ask first: it may come from someone else.
   function checkLink() {
-    offered = readBackup(location.hash, stages);
-    if (!offered) return;
+    const refs = readBackup(location.hash, stages);
+    if (!refs) return;
+    offered = refs;
     history.replaceState(null, '', location.pathname + location.search);
     $('offer-text').textContent = `Länken innehåller ${plural(offered.length)}. Vill du lägga till ${offered.length === 1 ? 'den' : 'dem'} bland dina?`;
     $('offer').hidden = false;

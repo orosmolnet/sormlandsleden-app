@@ -48,8 +48,8 @@ export function createPanel({ panel, toggle, open, onChange }) {
   // Swipes anywhere on the panel. The bar with the toggle is handled above.
   let touch = null;
   panel.addEventListener('touchstart', (event) => {
-    // If the list is scrolled, a downward swipe means scrolling back.
-    const usable = event.touches.length === 1 && panel.scrollTop <= 0 && !toggle.contains(event.target);
+    // In landscape the bar is hidden and nothing can be folded. If the list is scrolled, a downward swipe means scrolling back.
+    const usable = event.touches.length === 1 && toggle.offsetHeight > 0 && panel.scrollTop <= 0 && !toggle.contains(event.target);
     touch = usable ? event.touches[0] : null;
   }, { passive: true });
   panel.addEventListener('touchend', (event) => {

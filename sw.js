@@ -21,6 +21,13 @@ self.addEventListener('activate', (event) => {
 // Saved copy first, so that the app opens right away even with poor coverage.
 // Phones get an update when CACHE changes. The workflow replaces "local" with the commit when publishing.
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin) return;
+  const { origin, pathname } = new URL(event.request.url);
+  if (event.request.method !== 'GET' || origin !== location.origin) return;
+  const home = self.registration.scope;
+  if (event.request.mode === 'navigate' && ![home, `${home}index.html`].includes(origin + pathname)) {
+    // Unknown addresses get the 404 page from the server. Without coverage the user is sent to the map.
+    event.respondWith(fetch(event.request).catch(() => Response.redirect(home)));
+    return;
+  }
   event.respondWith(caches.open(CACHE).then(async (c) => (await c.match(event.request.mode === 'navigate' ? './' : event.request, { ignoreSearch: true })) ?? fetch(event.request)));
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tileAt, stageTiles } from '../scripts/karta.mjs';
-import { saveLabel, saveTiles } from '../js/savemap.js';
+import { isOld, saveLabel, saveTiles } from '../js/savemap.js';
 
 const line = [[59, 17], [59.05, 17]]; // about 5.6 km due north, just two points
 
@@ -42,9 +42,18 @@ test('the short text of the save button and its full name for screen readers', (
   assert.deepEqual(saveLabel({ ref: '1', bytes: 3120000 }), { text: 'Spara karta', name: 'Spara karta för etapp 1, 3,1 MB' });
   assert.equal(saveLabel({ ref: '1', bytes: 1, part: 0.559 }).text, '55 %');
   assert.equal(saveLabel({ ref: '1', bytes: 1, saved: true }).text, '✓ Sparad');
-  assert.equal(saveLabel({ ref: '1', bytes: 1, failed: true }).text, 'Försök igen');
-  for (const state of [{ part: 0.5 }, { saved: true }, { failed: true }]) {
+  assert.equal(saveLabel({ ref: '1', bytes: 1, failed: 'network' }).text, 'Försök igen');
+  assert.equal(saveLabel({ ref: '1', bytes: 1, failed: 'full' }).text, 'Minnet är fullt');
+  assert.equal(saveLabel({ ref: '1', bytes: 1, saved: true, old: true }).text, 'Uppdatera karta');
+  assert.equal(saveLabel({ ref: '1', bytes: 1, saved: true, old: true, failed: 'network' }).text, 'Försök igen');
+  for (const state of [{ part: 0.5 }, { saved: true }, { failed: 'network' }, { failed: 'full' }, { saved: true, old: true }]) {
     const { text, name } = saveLabel({ ref: '1', bytes: 1, ...state });
     assert.ok(name.startsWith(text)); // voice control goes by what is visible
   }
+});
+test('a saved map is old when the new one is at least three months newer', () => {
+  assert.equal(isOld('2026-12-27', '2027-02-01'), false);
+  assert.equal(isOld('2026-12-27', '2027-04-01'), true);
+  assert.equal(isOld(undefined, '2027-04-01'), true); // saved before the date was kept, so from the first map
+  assert.equal(isOld(undefined, '2027-01-02'), false);
 });

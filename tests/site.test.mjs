@@ -51,3 +51,24 @@ test('each publication gets its own version, so that phones always receive the u
   assert.ok(workflow.includes('sed -i "s/etapp-1-local/etapp-1-${GITHUB_SHA::12}/" ut/sw.js'));
   assert.ok(workflow.includes('grep -q "etapp-1-${GITHUB_SHA::12}" ut/sw.js'));
 });
+test('a cache is only saved after a successful build, and its key covers everything the result depends on', () => {
+  const workflow = read('.github/workflows/publicera.yml');
+  assert.doesNotMatch(workflow, /uses: actions\/cache@/);
+  for (const id of ['hamta', 'bygg']) assert.ok(workflow.includes(`if: steps.${id}.outputs.ok == 'true'`), id);
+  const importsOf = (file, seen = new Set()) => {
+    if (seen.has(file)) return seen;
+    seen.add(file);
+    for (const [, path] of read(file).matchAll(/^import .* from '(\.[^']+)';/gm)) importsOf(new URL(path, `file:///${file}`).pathname.slice(1), seen);
+    return seen;
+  };
+  const keys = [...workflow.matchAll(/ key: (.*)/g)].map((m) => m[1]);
+  for (const [prefix, script] of [['tidtabell-', 'scripts/hamta-tidtabell.mjs'], ['karta-', 'scripts/bygg-karta.mjs']]) {
+    const mine = keys.filter((key) => key.startsWith(prefix));
+    assert.ok(mine.length);
+    for (const key of mine) for (const file of importsOf(script)) assert.ok(key.includes(`'${file}'`), `${prefix} ${file}`);
+  }
+});
+test('screen readers hear messages also while the panel is folded', () => {
+  assert.doesNotMatch(html.slice(html.indexOf('<main'), html.indexOf('</main>')), /id="announce"/);
+  assert.match(html, /<p id="announce" class="visually-hidden" role="status">/);
+});

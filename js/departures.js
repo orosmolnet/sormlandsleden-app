@@ -4,7 +4,7 @@ import { readSaved, remember, save } from './cache.js';
 
 const API = 'https://transport.integration.sl.se/v1';
 const MODES = { METRO: 'Tunnelbana', TRAIN: 'Pendeltåg', BUS: 'Buss', TRAM: 'Spårvagn', SHIP: 'Båt', FERRY: 'Färja' };
-const LOOK_AHEAD = 1190; // minutes: in the countryside the next bus may leave the next morning. Above 1200 SL returns nothing.
+export const LOOK_AHEAD = 1190; // minutes: in the countryside the next bus may leave the next morning. Above 1200 SL returns nothing.
 
 /** SL has its own stop numbers, so we find the right one by name and position. */
 export function matchSite(stop, sites) {
@@ -20,9 +20,9 @@ export function matchSite(stop, sites) {
 
 // SL mixes all modes at the same stop. Show those that match the icon the user pressed,
 // but rather something else than nothing: when trains are not running, the buses may be replacements.
-function ofMode(departures, mode) {
+function ofMode(departures, mode, others) {
   const wanted = departures.filter((d) => (d.line.transport_mode === 'BUS') === (mode === 'bus'));
-  return wanted.length ? wanted : departures;
+  return wanted.length || others.length ? wanted : departures;
 }
 
 const todayInSweden = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
@@ -34,19 +34,28 @@ export function dayLabel(date, today) {
   return new Date(date).toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
-/** Turns SL's answer into the next six departures, ready to show. */
-export function upcoming({ departures }, mode, today = todayInSweden()) {
+/**
+ * Turns SL's answer into the next six departures, ready to show.
+ * others are departures from the timetable, for companies that SL does not have.
+ */
+export function upcoming({ departures }, mode, today = todayInSweden(), others = []) {
   const when = (d) => d.expected ?? d.scheduled;
-  return [...ofMode(departures, mode)]
-    .sort((a, b) => when(a).localeCompare(when(b)))
-    .slice(0, 6)
+  // A trip that is in both sources is shown once, with the live time from SL.
+  const known = new Set(departures.map((d) => `${d.scheduled.slice(0, 16)} ${d.line.designation}`));
+  const extra = others.filter((d) => !known.has(`${d.at} ${d.text.match(/(\S+) mot /)?.[1]}`));
+  return ofMode(departures, mode, extra)
     .map((d) => ({
+      at: when(d),
       time: when(d).slice(11, 16),
       planned: d.scheduled.slice(11, 16),
       text: `${MODES[d.line.transport_mode] ?? 'Linje'} ${d.line.designation} mot ${d.destination}`,
       cancelled: d.state === 'CANCELLED',
       day: dayLabel(when(d).slice(0, 10), today),
-    }));
+    }))
+    .concat(extra)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .slice(0, 6)
+    .map(({ at, ...d }) => d);
 }
 
 const ATTEMPTS = 3;
@@ -86,7 +95,8 @@ const getSites = remember(WEEK, async (path) => {
 // Opening the same stop again within a minute reuses the previous answer.
 const getLive = remember(55000, (path) => getLiveDepartures(path));
 
-export async function getDepartures(stop) {
+/** others are departures from the timetable, see upcoming. */
+export async function getDepartures(stop, others = []) {
   const site = matchSite(stop, await getSites('/sites'));
-  return site ? upcoming(await getLive(`/sites/${site.id}/departures?forecast=${LOOK_AHEAD}`), stop.mode) : null;
+  return site ? upcoming(await getLive(`/sites/${site.id}/departures?forecast=${LOOK_AHEAD}`), stop.mode, undefined, others) : null;
 }

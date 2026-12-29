@@ -1,4 +1,4 @@
-// Departures from the saved timetable, for stops where SL has no times.
+// Departures from the saved timetable, for stops and companies that SL has no times for.
 import { dayLabel } from './departures.js';
 import { readSaved, save } from './cache.js';
 
@@ -19,8 +19,8 @@ export function isValid(table, date) {
   return index >= 0 && index < table.days;
 }
 
-/** The next six departures, or null if the stop is missing. now is { date, minutes } in Swedish time. */
-export function nextDepartures(table, stop, now) {
+/** The next six departures, or null if the stop is missing. now is { date, minutes } in Swedish time, and ahead is in minutes. */
+export function nextDepartures(table, stop, now, ahead = AHEAD) {
   const rows = table.stops[stopKey(stop)];
   if (!rows) return null;
   const today = daysBetween(table.from, now.date);
@@ -30,13 +30,13 @@ export function nextDepartures(table, stop, now) {
       // days has one bit per day: bit 0 is the first day in the file.
       if (!((days >>> day) & 1)) continue;
       const wait = (day - today) * DAY + minutes - now.minutes;
-      if (wait >= 0 && wait < AHEAD) found.push({ wait, minutes, day, line, book: Boolean(book) });
+      if (wait >= 0 && wait < ahead) found.push({ wait, minutes, day, line, book: Boolean(book) });
     }
   }
   return found.sort((a, b) => a.wait - b.wait).slice(0, SHOWN).map(({ minutes, day, line, book }) => {
     const time = clock(minutes % DAY);
     const date = addDays(table.from, day + Math.floor(minutes / DAY)); // 24:20 is 00:20 the day after
-    return { time, planned: time, text: table.lines[line], cancelled: false, day: dayLabel(date, now.date), book };
+    return { at: `${date}T${time}`, time, planned: time, text: table.lines[line], cancelled: false, day: dayLabel(date, now.date), book, timetable: true };
   });
 }
 
@@ -60,8 +60,11 @@ export function loadTimetable() {
   loading ??= (async () => {
     const saved = (await readSaved(FILE))?.data;
     const fresh = download();
-    // A saved timetable is used right away. The new one applies the next time the app is opened.
-    if (saved && isValid(saved, swedishNow().date)) { fresh.catch(() => {}); return saved; }
+    // A saved timetable is used right away, until the new one has been downloaded.
+    if (saved && isValid(saved, swedishNow().date)) {
+      fresh.then((table) => { loading = Promise.resolve(table); }, () => {});
+      return saved;
+    }
     return fresh;
   })();
   loading.catch(() => { loading = null; });
@@ -69,9 +72,9 @@ export function loadTimetable() {
 }
 
 /** { list, fetched }. list is null if the stop is missing from the timetable. */
-export async function getTimetable(stop) {
+export async function getTimetable(stop, ahead) {
   const table = await loadTimetable();
   const now = swedishNow();
   if (!isValid(table, now.date)) throw Object.assign(new Error('för gammal'), { expired: true });
-  return { list: nextDepartures(table, stop, now), fetched: addDays(table.from, 1) };
+  return { list: nextDepartures(table, stop, now, ahead), fetched: addDays(table.from, 1) };
 }

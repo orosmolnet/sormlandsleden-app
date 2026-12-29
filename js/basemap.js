@@ -1,10 +1,11 @@
 // The base map: our own tiles (karta/) drawn in a hiking style.
 import { readSaved, save } from './cache.js';
-import { readTile, isSaved, saveLabel, saveMap } from './savemap.js';
+import { isOld, isSaved, readTile, saveLabel, saveMap } from './savemap.js';
 
 const L = window.L;
 const P = window.protomapsL;
 const INDEX = 'karta/index.json';
+const SAVED_FROM = 'karta/sparad'; // stage -> the day its saved map was built
 
 // --- Style ---
 const kind = (...kinds) => (z, f) => kinds.includes(f.props.kind);
@@ -73,7 +74,7 @@ async function loadIndex() {
   index = saved ?? await fresh;
   known = new Set(index.tiles);
 }
-const ready = loadIndex().catch(() => {});
+let ready = loadIndex().catch(() => {});
 
 // The library asks for one tile at a time through getZxy.
 const source = {
@@ -94,7 +95,10 @@ export function addBasemap(map) {
   layer.paintRules = rules(); // after flavor, which would otherwise pick its own style. The labels on the map are kept from it.
   layer.backgroundColor = '#f3efe4';
   layer.addTo(map);
-  window.addEventListener('online', () => layer.redraw()); // tiles that were missing without coverage
+  window.addEventListener('online', () => {
+    if (!index) ready = loadIndex().catch(() => {});
+    layer.redraw(); // tiles that were missing without coverage
+  });
 }
 
 // --- The save button ---
@@ -110,7 +114,8 @@ export function addSaveButton(map, announce) {
 
   let current = null;
   const saving = new Map(); // stage -> share done. The user can switch stage while one is being saved.
-  const failed = new Set();
+  const failed = new Map(); // stage -> 'network' or 'full'
+  const oldOnes = new Set(); // stages whose saved map should be updated
   const tilesOf = (ref) => index.stages[ref].tiles.map((i) => index.tiles[i]);
 
   function write(state) {
@@ -125,16 +130,20 @@ export function addSaveButton(map, announce) {
     const stage = index?.stages[ref];
     if (!stage) { button.hidden = true; return; }
     const saved = !saving.has(ref) && await isSaved(tilesOf(ref));
+    const from = saved && (await readSaved(SAVED_FROM))?.data?.[ref];
+    const old = saved && isOld(from || undefined, index.built);
+    if (old) oldOnes.add(ref); else oldOnes.delete(ref);
     if (current !== ref) return; // the user switched stage in the meantime
     button.hidden = false;
-    button.disabled = saved || saving.has(ref);
-    write({ ref, bytes: stage.bytes, part: saving.get(ref), saved, failed: failed.has(ref) });
+    button.disabled = (saved && !old) || saving.has(ref);
+    write({ ref, bytes: stage.bytes, part: saving.get(ref), saved, old, failed: failed.get(ref) });
   }
 
   button.addEventListener('click', async () => {
     const ref = current;
     if (saving.has(ref)) return;
     failed.delete(ref);
+    const again = oldOnes.has(ref);
     saving.set(ref, 0);
     show(ref);
     navigator.storage?.persist?.().catch(() => {});
@@ -142,14 +151,17 @@ export function addSaveButton(map, announce) {
       await saveMap(tilesOf(ref), (part) => {
         saving.set(ref, part);
         if (current === ref) write({ ref, part });
-      });
+      }, again);
+      await save(SAVED_FROM, { ...(await readSaved(SAVED_FROM))?.data, [ref]: index.built });
       announce(`Kartan för etapp ${ref} är sparad i mobilen.`);
-    } catch {
-      failed.add(ref);
-      announce('Kartan kunde inte sparas. Kontrollera täckningen och försök igen.');
+    } catch (error) {
+      const full = error.name === 'QuotaExceededError';
+      failed.set(ref, full ? 'full' : 'network');
+      announce(`Kartan kunde inte sparas. ${full ? 'Minnet i mobilen är fullt. Frigör plats' : 'Kontrollera täckningen'} och försök igen.`);
     }
     saving.delete(ref);
     if (current) show(current);
   });
+  window.addEventListener('online', () => { if (current) show(current); });
   return show;
 }

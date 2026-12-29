@@ -10,7 +10,7 @@ const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'frida
 /** Splits a CSV row. Most rows have no quotes, and then split is enough. */
 export function parseRow(row) {
   if (!row.includes('"')) return row.split(',');
-  return [...row.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2]));
+  return [...`,${row}`.matchAll(/,(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2]));
 }
 
 // The route types in GTFS: simple numbers (2 train, 3 bus) or extended (100–199 train, 1500s taxi).
@@ -22,6 +22,8 @@ function modeOf(type) {
   if (n === 3 || (n >= 200 && n < 300) || (n >= 700 && n < 900) || (n >= 1500 && n < 1600)) return 'bus';
   return null;
 }
+// SL's own departures are fetched live, so they are left out at the stops that SL has.
+const SL = /^(SL|(AB )?Storstockholms Lokaltrafik)$/i;
 const isTaxi = (type) => Number(type) >= 1500 && Number(type) < 1600;
 
 function minutesOf(time) {
@@ -73,7 +75,7 @@ export async function buildTimetable({ stops, table, from }) {
   const routes = new Map();
   for await (const [id, agency, name, type] of table('routes', ['route_id', 'agency_id', 'route_short_name', 'route_type'])) {
     const mode = modeOf(type);
-    if (mode) routes.set(id, { mode, taxi: isTaxi(type), title: `${mode === 'train' ? agencies.get(agency) ?? 'Tåg' : isTaxi(type) ? 'Taxi' : 'Buss'} ${name}`.trim() });
+    if (mode) routes.set(id, { mode, sl: SL.test(agencies.get(agency)), taxi: isTaxi(type), title: `${mode === 'train' ? agencies.get(agency) ?? 'Tåg' : isTaxi(type) ? 'Taxi' : 'Buss'} ${name}`.trim() });
   }
 
   // One bit for each day the trip runs.
@@ -101,7 +103,7 @@ export async function buildTimetable({ stops, table, from }) {
     // The same trip may occur several times, from different sources or for different days.
     const mode = (sites.get(c.site).byMode[route.mode === 'bus' ? 'bus' : 'rail'] ??= new Map());
     const key = `${c.minutes} ${lines.get(text)}`;
-    const row = mode.get(key) ?? [c.minutes, lines.get(text), 0, 0];
+    const row = mode.get(key) ?? [c.minutes, lines.get(text), 0, 0, route.sl];
     row[2] |= days;
     if (c.book || route.taxi) row[3] = 1;
     mode.set(key, row);
@@ -111,7 +113,9 @@ export async function buildTimetable({ stops, table, from }) {
   for (const stop of stops) {
     const kind = stop.mode === 'bus' ? 'bus' : 'rail';
     const site = matchSite(stop, [...sites.values()].filter((s) => s.byMode[kind]));
-    if (site) result[stopKey(stop)] = [...site.byMode[kind].values()].sort((a, b) => a[0] - b[0]);
+    if (!site) continue;
+    const rows = [...site.byMode[kind].values()].filter((row) => !(stop.sl && row[4])).sort((a, b) => a[0] - b[0]);
+    if (rows.length || !stop.sl) result[stopKey(stop)] = rows;
   }
   // Keep only the lines that are used, renumbered.
   const texts = [...lines.keys()];
