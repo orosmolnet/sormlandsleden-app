@@ -163,6 +163,7 @@ let refreshing = false;
 let follow = false;
 let zoomToMe = false;
 let stageView = null; // zoomen när kartan visar hela etappen, null när man flyttat den
+let wantStart = false; // "Börja här" är tryckt, men man är inte på leden än
 let nearest = null; // en annan etapp som ligger närmare
 let lastKind = '';
 
@@ -181,6 +182,10 @@ function placeOnTrail() {
   if (assess({ ...fix, ageMs: Date.now() - fix.time }) === 'ok') {
     along = hit.along;
     alongTime = fix.time;
+    if (wantStart) {
+      wantStart = false;
+      if (settings.startAlong == null) { settings.startAlong = along; save(); }
+    }
   }
   nearest = null;
   if (hit.offset > OFF_TRAIL) {
@@ -211,6 +216,7 @@ function onPosition({ coords, timestamp }) {
 
 function onError(error) {
   problem = error.code === error.PERMISSION_DENIED ? 'denied' : 'unavailable';
+  if (problem === 'denied') wantStart = false;
   render();
 }
 
@@ -262,7 +268,7 @@ function describe() {
   }
   if (problem) return ['unavailable', 'Hittar ingen position. Kontrollera att platstjänster är på, och försök igen där himlen är fri.'];
   if (watchId != null) return ['waiting', 'Söker din position …'];
-  return ['idle', 'Tryck på knappen för att se var på leden du är.'];
+  return ['idle', ''];
 }
 
 function render() {
@@ -271,6 +277,7 @@ function render() {
   const startAlong = settings.startAlong ?? (reversed ? total : 0);
 
   $('status').textContent = text;
+  $('status').hidden = !text;
   $('status').classList.toggle('warning', WARNINGS.includes(kind));
   // Skärmläsare får bara höra när läget ändras, inte varje ny meter.
   if (kind !== lastKind && kind !== 'idle') $('announce').textContent = text;
@@ -287,10 +294,11 @@ function render() {
     $('walked').textContent = $('remaining').textContent = '–';
     walkedLine.setLatLngs([]);
   }
+  $('numbers').hidden = along == null; // inget att visa förrän platsen är känd
   $('numbers').classList.toggle('frozen', along != null && kind !== 'ok');
 
   const route = reversed ? `${trail.to} → ${trail.from}` : `${trail.from} → ${trail.to}`;
-  $('route').textContent = `${isSide(trail) ? 'Sidoetapp' : 'Huvudled'}: ${route}, ${km(total)}`;
+  $('route').textContent = `${isSide(trail) ? 'Sidoetapp' : 'Huvudled'} · ${km(total)}${reversed ? ` · mot ${trail.from}` : ''}`;
   $('bar-title').textContent = `${trail.ref}. ${route}`;
   const bar = barText({ kind, text, ...numbers, length: km(total) });
   $('bar-info').textContent = bar.text;
@@ -305,8 +313,8 @@ function render() {
   if (nearest) $('nearest').textContent = `Byt till etapp ${nearest.ref} (${metres(nearest.offset)} bort)`;
   firstEnd.setTooltipContent(reversed ? 'Mål' : 'Start');
   lastEnd.setTooltipContent(reversed ? 'Start' : 'Mål');
-  $('start').textContent = settings.startAlong == null ? 'Börja här' : 'Räkna hela etappen';
-  $('start').disabled = settings.startAlong == null && kind !== 'ok';
+  $('show-numbers').hidden = kind !== 'idle';
+  $('start').textContent = settings.startAlong != null ? 'Räkna hela etappen' : wantStart ? 'Börjar när du är på leden' : 'Börja här';
 }
 
 $('locate').addEventListener('click', () => {
@@ -317,8 +325,15 @@ $('locate').addEventListener('click', () => {
   watch();
   render();
 });
+$('show-numbers').addEventListener('click', () => $('locate').click());
 $('start').addEventListener('click', () => {
-  settings.startAlong = settings.startAlong == null ? along : null;
+  if (settings.startAlong != null) settings.startAlong = null;
+  else if (describe()[0] === 'ok') settings.startAlong = along;
+  else {
+    // Inte på leden än: hämta positionen och börja räkna när man är framme. Ett tryck till ångrar.
+    wantStart = !wantStart;
+    if (wantStart) $('locate').click();
+  }
   save();
   render();
 });

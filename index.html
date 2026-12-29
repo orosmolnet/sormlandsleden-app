@@ -38,24 +38,26 @@
     </div>
     <button id="nearest" type="button" hidden></button>
     <div id="choices">
-    <label for="stage">Etapp</label>
+    <label for="stage" class="visually-hidden">Etapp</label>
     <select id="stage"></select>
-    <p id="route"></p>
+    <div class="route-row">
+      <p id="route"></p>
+      <button id="show-numbers" type="button">Visa gått och kvar</button>
+    </div>
+    <p id="note" hidden></p>
+    <dl id="numbers" hidden>
+      <div><dt>Gått</dt><dd id="walked">–</dd></div>
+      <div><dt>Kvar</dt><dd id="remaining">–</dd></div>
+    </dl>
+    <p id="status"></p>
     <div id="filter" role="group" aria-label="Visa på kartan"></div>
-    <p class="key"><span class="key-main">Huvudled</span> <span class="key-side">Sidoetapp</span> <span class="key-done">Gått</span></p>
     <div class="done-row">
       <button id="done" type="button" aria-pressed="false">Markera som gången</button>
       <button id="open-list" type="button">Mina etapper <span id="done-short"></span><progress id="done-bar-small" max="62" value="0" aria-hidden="true"></progress></button>
     </div>
-    <dl id="numbers">
-      <div><dt>Gått</dt><dd id="walked">–</dd></div>
-      <div><dt>Kvar</dt><dd id="remaining">–</dd></div>
-    </dl>
-    <p id="status">Tryck på knappen för att se var på leden du är.</p>
     <p id="announce" class="visually-hidden" role="status"></p>
-    <p id="note" hidden></p>
     <div class="buttons">
-      <button id="start" type="button" disabled>Börja här</button>
+      <button id="start" type="button">Börja här</button>
       <button id="reverse" type="button">Byt riktning</button>
     </div>
     </div>
@@ -74,6 +76,7 @@
     <p id="main-summary"></p>
     <progress id="done-bar" max="62" value="0" aria-labelledby="main-summary"></progress>
     <label class="switch"><input id="show-done" type="checkbox"> <span>Visa gångna etapper i grönt på kartan</span></label>
+    <p class="key"><span class="key-main">Huvudled</span> <span class="key-side">Sidoetapp</span> <span class="key-done">Gått</span></p>
     <h2>Huvudleden</h2>
     <ul id="main-stages"></ul>
     <h2 id="side-summary">Sidoetapper</h2>
