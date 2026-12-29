@@ -5,11 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17603a">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'self' https://transport.integration.sl.se">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://transport.integration.sl.se; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <title>Etappkartan – Sörmlandsleden, etapp för etapp</title>
   <meta property="og:title" content="Etappkartan – Sörmlandsleden, etapp för etapp">
   <meta property="og:description" content="Karta med vatten, vindskydd, bussar och mat längs leden. Fungerar utan täckning. Inofficiell.">
   <meta name="description" content="Se var på Sörmlandsleden du är och hur långt du har kvar. Inofficiell karta.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://etappkartan.se/">
+  <meta property="og:image" content="https://etappkartan.se/icon.png">
+  <link rel="canonical" href="https://etappkartan.se/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.png">
@@ -17,6 +22,26 @@
   <link rel="stylesheet" href="style.css">
   <script src="vendor/leaflet/leaflet.js" defer></script>
   <script src="vendor/protomaps/protomaps-leaflet.js" defer></script>
+  <link rel="modulepreload" href="js/basemap.js">
+  <link rel="modulepreload" href="js/cache.js">
+  <link rel="modulepreload" href="js/cluster.js">
+  <link rel="modulepreload" href="js/departures.js">
+  <link rel="modulepreload" href="js/dom.js">
+  <link rel="modulepreload" href="js/done.js">
+  <link rel="modulepreload" href="js/filter.js">
+  <link rel="modulepreload" href="js/geo.js">
+  <link rel="modulepreload" href="js/icons.js">
+  <link rel="modulepreload" href="js/items.js">
+  <link rel="modulepreload" href="js/panel.js">
+  <link rel="modulepreload" href="js/places.js">
+  <link rel="modulepreload" href="js/savemap.js">
+  <link rel="modulepreload" href="js/services.js">
+  <link rel="modulepreload" href="js/stagelist.js">
+  <link rel="modulepreload" href="js/status.js">
+  <link rel="modulepreload" href="js/stops.js">
+  <link rel="modulepreload" href="js/timetable.js">
+  <link rel="modulepreload" href="js/trailstyle.js">
+  <link rel="preload" href="data/etapper.json" as="fetch" type="application/json" crossorigin>
   <script src="js/app.js" type="module"></script>
 </head>
 <body>
@@ -42,7 +67,7 @@
         <span>Visa min position</span>
       </button>
     </div>
-    <button id="nearest" type="button" hidden></button>
+    <button id="nearest" type="button" hidden>Byt etapp</button>
     <div id="choices">
     <div class="route-row">
       <p id="route"></p>

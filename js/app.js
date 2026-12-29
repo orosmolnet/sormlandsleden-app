@@ -23,7 +23,12 @@ const PANEL = 'panel-utfalld';
 const FORGET_AFTER = 10 * 60 * 1000; // after a long pause, the previous spot says nothing about where you are now
 
 // First of all, so that the app is saved on the phone even if something else fails.
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// It waits for the page to load, because saving the files would otherwise compete with showing the map.
+if ('serviceWorker' in navigator) {
+  const saveApp = () => navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (document.readyState === 'complete') saveApp();
+  else window.addEventListener('load', saveApp, { once: true });
+}
 
 async function loadStages() {
   try {

@@ -1,14 +1,15 @@
 // Saves the app and the trail line on the phone so that they work without coverage.
 // The base map is saved stage by stage on request, see js/savemap.js.
-const CACHE = 'etapp-1-v18';
+const CACHE = 'etapp-1-v19';
 const FILES = [
   './', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon.png', 'data/etapper.json',
   'js/app.js', 'js/geo.js', 'js/status.js', 'js/places.js', 'js/stops.js', 'js/departures.js', 'js/timetable.js', 'js/cache.js', 'js/services.js',
   'js/icons.js', 'js/items.js', 'js/cluster.js', 'js/filter.js', 'js/dom.js', 'js/panel.js', 'js/trailstyle.js', 'js/basemap.js', 'js/savemap.js', 'vendor/protomaps/protomaps-leaflet.js', 'js/done.js', 'js/stagelist.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css',
 ];
 
+// no-cache asks the server whether a file has changed, so that unchanged files are not downloaded again.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'no-cache' })))));
   self.skipWaiting();
 });
 self.addEventListener('activate', (event) => {

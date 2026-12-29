@@ -47,7 +47,7 @@ function swedishNow() {
 }
 
 async function download() {
-  const response = await fetch(FILE, { signal: AbortSignal.timeout(30000) });
+  const response = await fetch(FILE, { priority: 'low', signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const table = await response.json();
   await save(FILE, table);

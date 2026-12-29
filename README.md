@@ -63,6 +63,7 @@ version changes. New files must also be added to `FILES` in the same place.
 | --- | --- |
 | `index.html`, `style.css`, `js/` | The app: plain HTML, CSS and JavaScript modules. `js/app.js` ties it together. |
 | `sw.js` | The service worker that makes the app work offline |
+| `404.html`, `robots.txt`, `sitemap.xml` | The page for unknown addresses, and files for search engines. `security.txt` is written when publishing. |
 | `data/` | Stages, places and notes |
 | `scripts/` | Builds the data, the base map and the timetable |
 | `tests/` | Tests, run with Node's built-in test runner |

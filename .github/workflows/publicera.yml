@@ -74,10 +74,19 @@ jobs:
       - name: Collect the files to publish
         run: |
           mkdir ut
-          cp -r index.html style.css sw.js manifest.webmanifest icon.svg icon.png js data vendor karta ut/
+          cp -r index.html 404.html robots.txt sitemap.xml style.css sw.js manifest.webmanifest icon.svg icon.png js data vendor karta ut/
+          # security.txt must have an end date. Every publication moves it forward, so that it never expires.
+          mkdir ut/.well-known
+          {
+            echo "Contact: https://github.com/${{ github.repository }}/issues"
+            echo "Expires: $(date -u -d '+180 days' +%FT00:00:00Z)"
+            echo "Preferred-Languages: sv, en"
+            echo "Canonical: https://etappkartan.se/.well-known/security.txt"
+          } > ut/.well-known/security.txt
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ut
+          include-hidden-files: true
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
