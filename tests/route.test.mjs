@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRoute } from '../scripts/route.mjs';
+import { buildRoute, replaceStart } from '../scripts/route.mjs';
 import { distance, measure } from '../js/geo.js';
 
 // Points along a straight line north, about 111 m apart.
@@ -33,4 +33,9 @@ test('a detached ring beside the trail is skipped', () => {
   const r = buildRoute([[p(0), p(5)], [p(5), p(9)], [p(9, 3), p(10, 3), p(10, 4), p(9, 3)]], p(0));
   assert.deepEqual(r.gaps, []);
   assert.deepEqual(r.points, [p(0), p(5), p(9)]);
+});
+test('a new start replaces everything before the point where it joins the route', () => {
+  const route = [p(0), p(1), p(2), p(3)];
+  assert.deepEqual(replaceStart(route, [p(2, 5), p(2, 2), p(2)]), [p(2, 5), p(2, 2), p(2), p(3)]);
+  assert.throws(() => replaceStart(route, [p(2, 9), p(2, 5)]), /ansluter inte/);
 });

@@ -1,6 +1,6 @@
 // Puts the pieces from OpenStreetMap together like a jigsaw into a single line from start to finish.
 // The pieces may be in the wrong order, reversed, have spurs or lack a link between them.
-import { distance, measure } from '../js/geo.js';
+import { distance, locate, measure } from '../js/geo.js';
 
 const key = (p) => `${p[0]},${p[1]}`;
 const lengthOf = (g) => measure(g).at(-1);
@@ -147,4 +147,12 @@ export function buildRoute(ways, startNear) {
     along += e.length;
   }
   return { points, gaps, dropped };
+}
+
+/** Used when a stage has been given a new start that OpenStreetMap does not have yet. The last point of opening is on the route. */
+export function replaceStart(points, opening) {
+  const cum = measure(points);
+  const { along, offset } = locate(points, cum, opening.at(-1));
+  if (offset > 5) throw new Error(`Den nya starten ansluter inte till leden (${Math.round(offset)} m bort)`);
+  return [...opening, ...points.filter((_, i) => cum[i] > along + 1)];
 }

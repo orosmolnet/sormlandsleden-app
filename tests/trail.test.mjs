@@ -22,11 +22,19 @@ test('the main trail has a reasonable length', () => {
   assert.ok(km > 560 && km < 640, `${km} km`);
 });
 test('a stage says so if its length differs a lot from what the association states', () => {
-  assert.equal(get('55:1').officialKm, 7.2);
+  assert.equal(get('45:1').officialKm, 12);
   assert.equal(get('1').officialKm, undefined);
 });
 test('stage 1 starts at the starting point given by the association and is about 8.5 km', () => {
   assert.ok(distance(get('1').points[0], [59.291883, 18.116867]) < 30);
   const km = measure(get('1').points).at(-1) / 1000;
   assert.ok(km > 8.3 && km < 8.7, `${km} km`);
+});
+test('stage 55:1 starts at Vagnhärad station, since the part from Sillekrog was removed in 2026', () => {
+  const { from, points, officialKm } = get('55:1');
+  assert.equal(from, 'Vagnhärads station');
+  assert.ok(distance(points[0], [58.94559, 17.49774]) < 100);
+  const km = measure(points).at(-1) / 1000;
+  assert.ok(km > 7 && km < 7.5, `${km} km`);
+  assert.equal(officialKm, undefined);
 });

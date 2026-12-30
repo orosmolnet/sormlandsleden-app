@@ -16,7 +16,7 @@ import { resolve4, resolve6 } from 'node:dns/promises';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { distance } from '../js/geo.js';
 import { pickPlaces } from './places.mjs';
-import { buildRoute } from './route.mjs';
+import { buildRoute, replaceStart } from './route.mjs';
 import { pickStops } from './stops.mjs';
 import { dropDeadLinks, pickServices } from './services.mjs';
 import { matchSite } from '../js/departures.js';
@@ -32,7 +32,7 @@ const serviceElements = read(serviceFile).elements;
 const slSites = read(slFile);
 const notes = read(here('../data/noteringar.json'));
 
-const stages = read(here('etapper.json')).map(({ ref, relation: id, from, to, start, officialKm }) => {
+const stages = read(here('etapper.json')).map(({ ref, relation: id, from, to, start, opening, officialKm }) => {
   const relation = trail.elements.find((e) => e.id === id);
   const ways = relation.members
     .filter((m) => m.type === 'way' && m.geometry && !['alternative', 'excursion'].includes(m.role))
@@ -40,7 +40,9 @@ const stages = read(here('etapper.json')).map(({ ref, relation: id, from, to, st
   const route = buildRoute(ways, start);
   const gap = route.gaps.find(([a, b]) => b - a > MAX_GAP);
   if (gap) throw new Error(`Etapp ${ref} har en lucka på ${Math.round(gap[1] - gap[0])} m`);
-  const points = route.points.map((p) => p.map((n) => Number(n.toFixed(5))));
+  // opening: 55:1 lost its first part, from Sillekrog, in 2026 (sormlandsleden.se). Remove it when OpenStreetMap has the new route.
+  const line = opening ? replaceStart(route.points, opening) : route.points;
+  const points = line.map((p) => p.map((n) => Number(n.toFixed(5))));
   const near = (list) => list.filter((e) => distance([e.lat ?? e.center.lat, e.lon ?? e.center.lon], points[0]) < 40000);
   const stops = pickStops(near(stopElements), points).map((s) => ({ ...s, sl: matchSite(s, slSites) !== null }));
   return { ref, from, to, relation: id, officialKm, points, places: pickPlaces(near(elements), points, notes), stops, services: pickServices(near(serviceElements), points) };
